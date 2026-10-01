@@ -17,7 +17,8 @@ from .constants import (
 
 
 def normalize_label(value: object) -> str:
-    """Definição da função: normaliza um valor para comparação textual.
+    """
+    Normaliza um valor para comparação textual.
 
     Args:
         value: Valor que será convertido e normalizado.
@@ -32,7 +33,8 @@ def normalize_label(value: object) -> str:
 
 
 def canonical_column(column: object) -> str | None:
-    """Definição da função: converte um cabeçalho para o nome canônico.
+    """
+    Converte um cabeçalho para o nome canônico.
 
     Args:
         column: Cabeçalho original da planilha.
@@ -52,7 +54,8 @@ def canonical_column(column: object) -> str | None:
 
 
 def clean_text(value: object) -> object:
-    """Definição da função: limpa espaços e marcadores de um valor textual.
+    """
+    Limpa espaços e marcadores de um valor textual.
 
     Args:
         value: Valor original da célula.
@@ -67,7 +70,8 @@ def clean_text(value: object) -> object:
 
 
 def parse_number(value: object) -> object:
-    """Definição da função: converte valores numéricos locais para `float`.
+    """
+    Converte valores numéricos locais para `float`.
 
     Args:
         value: Valor original da célula, possivelmente formatado como texto.
@@ -97,7 +101,8 @@ def parse_number(value: object) -> object:
 
 
 def parse_yes_no(value: object) -> str:
-    """Definição da função: padroniza respostas afirmativas e negativas.
+    """
+    Padroniza respostas afirmativas e negativas.
 
     Args:
         value: Resposta original da célula.
@@ -117,7 +122,8 @@ def parse_yes_no(value: object) -> str:
 
 
 def source_metadata(path: Path) -> tuple[str, int, str | None]:
-    """Definição da função: extrai unidade, ano e lote do nome do arquivo.
+    """
+    Extrai unidade, ano e lote do nome do arquivo.
 
     Args:
         path: Caminho do arquivo de inscrições.
@@ -133,7 +139,8 @@ def source_metadata(path: Path) -> tuple[str, int, str | None]:
 
 
 def read_registration_file(path: Path) -> pd.DataFrame:
-    """Definição da função: lê e estrutura um arquivo de inscrições.
+    """
+    Lê e estrutura um arquivo de inscrições.
 
     Args:
         path: Caminho do arquivo XLSX a ser lido.
@@ -177,7 +184,8 @@ def read_registration_file(path: Path) -> pd.DataFrame:
 
 
 def _ensure_columns(frame: pd.DataFrame) -> None:
-    """Definição da função: cria como ausentes colunas esperadas não presentes.
+    """
+    Cria como ausentes colunas esperadas não presentes.
 
     Args:
         frame: DataFrame que será completado em place.
@@ -199,10 +207,11 @@ def _ensure_columns(frame: pd.DataFrame) -> None:
 
 
 def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
-    """Definição da função: processa todos os XLSX de um diretório.
+    """
+    Processa todos os arquivos xlsx de um diretório.
 
     Args:
-        input_dir: Diretório com os arquivos XLSX de inscrições.
+        input_dir: Diretório com os arquivos xlsx de inscrições.
 
     Return:
         DataFrame unificado, limpo e com alertas de qualidade.
@@ -276,7 +285,8 @@ def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
 
 
 def save_processed_data(frame: pd.DataFrame, output_path: Path | str) -> None:
-    """Definição da função: salva o dataset processado em CSV.
+    """
+    Salva o dataset processado em CSV.
 
     Args:
         frame: DataFrame processado que será exportado.
