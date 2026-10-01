@@ -16,6 +16,7 @@ DATA_DIR = PROJECT_DIR / "data"
 RAW_DATA_DIR = DATA_DIR / "raw"
 RAW_INSCRITOS_DIR = RAW_DATA_DIR / "inscritos"
 PROCESSED_DATA_DIR = DATA_DIR / "processed"
+METADATA_DIR = DATA_DIR / "metadata"
 
 PROJECT_SPECIFICATION_PATH = (
 	DOCS_DIR / "specifications" / "2026-2-EspecificacaoProjetoFinal.pdf"
