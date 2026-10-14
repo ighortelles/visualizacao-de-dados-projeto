@@ -145,6 +145,10 @@ def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
     for column in ["bairro", "cidade"]:
         frame[column] = frame[column].str.title()
 
+    frame = frame.drop_duplicates(
+        subset=["unidade", "ano_inscricao", "codigo_candidato"], keep="first"
+    ).copy()
+
     birth_date = pd.to_datetime(frame["data_nascimento"], errors="coerce")
     frame["ano_nascimento"] = birth_date.dt.year.astype("Int64")
     invalid_quality = pd.Series(False, index=frame.index)
