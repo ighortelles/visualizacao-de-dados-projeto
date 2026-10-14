@@ -115,3 +115,17 @@ QUALITY_RULES = {
     "renda_familiar_mensal": (0, 100_000),
 }
 
+TIPOS_MORADIA_VALIDOS = (
+    "Própria",
+    "Financiada",
+    "Alugada",
+    "Emprestada",
+    "Ocupação/Invasão",
+    "Não",
+    "Instituição/Abrigo",
+)
+
+TURNOS_ESCOLARES_VALIDOS = ("Manhã", "Tarde", "Noite", "Integral")
+
+NAO_INFORMADO = "Não informado"
+
