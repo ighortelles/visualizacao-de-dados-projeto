@@ -4,6 +4,8 @@ import re
 
 import pandas as pd
 
+from .pipeline import clean_text
+
 STATE_CODES = {
     "AC",
     "AL",
@@ -106,7 +108,11 @@ def split_unit_name(
 def preprocess_addresses(frame: pd.DataFrame) -> pd.DataFrame:
     """Padroniza, deduplica e trata os dados das unidades e seus endereços."""
     result = frame.dropna(how="all").dropna(axis=1, how="all")
-    result = standardize_address_headers(result).drop_duplicates().copy()
+    result = standardize_address_headers(result)
+    text_columns = result.select_dtypes(include=["object", "string"]).columns
+    for column in text_columns:
+        result[column] = result[column].map(clean_text)
+    result = result.drop_duplicates().copy()
     result = result.dropna(axis=0, subset=["nome_unidade", "cep", "logradouro"])
     if "nome_unidade" not in result:
         raise KeyError("Coluna obrigatória ausente: 'nome_unidade'")
