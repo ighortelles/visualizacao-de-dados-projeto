@@ -24,3 +24,6 @@ PROJECT_SPECIFICATION_PATH = (
 CONTROLE_NIGE_PATH = RAW_DATA_DIR / "Controle_NIGE_editado.xlsm"
 ENDERECOS_UNIDADES_PATH = RAW_DATA_DIR / "Endereços unidades Pescar(1).xlsx"
 INSCRITOS_UNIFICADOS_PATH = PROCESSED_DATA_DIR / "inscritos_unificados.csv"
+ENDERECOS_PROCESSADOS_PATH = PROCESSED_DATA_DIR / "enderecos_processados.csv"
+CONTROLE_TURMA_PROCESSADO_PATH = PROCESSED_DATA_DIR / "controle_turma_processado.csv"
+REGISTRO_DD_PROCESSADO_PATH = PROCESSED_DATA_DIR / "registro_dd_processado.csv"
