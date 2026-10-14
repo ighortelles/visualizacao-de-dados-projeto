@@ -8,7 +8,7 @@ from .inscritos_constants import (
     NUMERIC_COLUMNS,
     QUALITY_RULES,
 )
-from .nige import preprocess_control_turma
+from .nige import preprocess_control_turma, preprocess_registro_dd
 from .pipeline import clean_text, drop_columns, parse_number, save_processed_data
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "drop_columns",
     "parse_number",
     "preprocess_control_turma",
+    "preprocess_registro_dd",
     "preprocess_registrations",
     "save_processed_data",
 ]
