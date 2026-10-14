@@ -10,8 +10,11 @@ from .inscritos_constants import (
     BOOLEAN_COLUMNS,
     COLUMNS_TO_DROP,
     HEADER_PREFIXES,
+    NAO_INFORMADO,
     NUMERIC_COLUMNS,
     QUALITY_RULES,
+    TIPOS_MORADIA_VALIDOS,
+    TURNOS_ESCOLARES_VALIDOS,
 )
 from .pipeline import clean_text, drop_columns, parse_number
 
@@ -22,6 +25,45 @@ def normalize_label(value: object) -> str:
         return ""
     normalized = unicodedata.normalize("NFKD", str(value))
     return "".join(char for char in normalized if not unicodedata.combining(char)).lower().strip()
+
+
+def _canonical_option(value: object, options: tuple[str, ...]) -> object:
+    """Retorna a opção canônica, a marca de ausência ou nulo se inválida."""
+    if pd.isna(value):
+        return NAO_INFORMADO
+    normalized_value = normalize_label(value)
+    if normalized_value == normalize_label(NAO_INFORMADO):
+        return NAO_INFORMADO
+    key = re.sub(r"[^a-z0-9]", "", normalized_value)
+    for option in options:
+        option_key = re.sub(r"[^a-z0-9]", "", normalize_label(option))
+        if key == option_key:
+            return option
+    return pd.NA
+
+
+def _clean_registration_text(value: object) -> object:
+    """Limpa texto e padroniza variações de ``Não informado``."""
+    text = clean_text(value)
+    if pd.isna(text):
+        return pd.NA
+    if normalize_label(text) == normalize_label(NAO_INFORMADO):
+        return NAO_INFORMADO
+    return text
+
+
+def _is_valid_schooling(value: object) -> bool:
+    """Mantém respostas que identifiquem nível, etapa ou ano escolar."""
+    key = normalize_label(value)
+    if not key:
+        return False
+    education_level = re.search(
+        r"\b(?:ensino|eja|fundamental|medio|superior|tecnico|graduacao|"
+        r"educacao|alfabetizacao|pre[- ]escola|serie)\b",
+        key,
+    )
+    school_year = re.search(r"\b\d+\s*(?:º|°|ª)?\s*(?:ano|serie)\b", key)
+    return bool(education_level or school_year)
 
 
 def canonical_column(column: object) -> str | None:
@@ -41,13 +83,15 @@ def parse_yes_no(value: object) -> str:
     """Padroniza respostas de inscritos em ``Sim``, ``Não`` ou não informado."""
     text = clean_text(value)
     if pd.isna(text):
-        return "Não informado"
+        return NAO_INFORMADO
     key = normalize_label(text)
+    if key == normalize_label(NAO_INFORMADO):
+        return NAO_INFORMADO
     if key.startswith(("nao", "ainda nao", "nunca", "nenhum")):
         return "Não"
     if key.startswith(("sim", "se sim", "ja ")):
         return "Sim"
-    return "Não informado"
+    return NAO_INFORMADO
 
 
 def source_metadata(path: Path) -> tuple[str, int]:
@@ -97,6 +141,9 @@ def _ensure_columns(frame: pd.DataFrame) -> None:
         "bairro",
         "cidade",
         "data_nascimento",
+        "tipo_moradia",
+        "escolaridade",
+        "turno_escolar",
     }
     for column in required_columns:
         if column not in frame:
@@ -118,7 +165,7 @@ def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
 
     text_columns = [column for column in frame if column not in NUMERIC_COLUMNS]
     for column in text_columns:
-        frame[column] = frame[column].map(clean_text)
+        frame[column] = frame[column].map(_clean_registration_text)
     for column in BOOLEAN_COLUMNS:
         if column in frame:
             frame[column] = frame[column].map(parse_yes_no)
@@ -128,9 +175,19 @@ def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
                 frame[column].map(parse_number), errors="coerce"
             )
 
+    frame["tipo_moradia"] = frame["tipo_moradia"].map(
+        lambda value: _canonical_option(value, TIPOS_MORADIA_VALIDOS)
+    )
+    frame["escolaridade"] = frame["escolaridade"].map(
+        lambda value: value if _is_valid_schooling(value) else pd.NA
+    )
+    frame["turno_escolar"] = frame["turno_escolar"].map(
+        lambda value: _canonical_option(value, TURNOS_ESCOLARES_VALIDOS)
+    )
+
     frame["sexo"] = frame["sexo"].map(
         {"F": "Feminino", "M": "Masculino"}
-    ).fillna("Não informado")
+    ).fillna(NAO_INFORMADO)
     race_map = {
         "branca": "Branca",
         "parda": "Parda",
