@@ -369,29 +369,31 @@ def mostrar_baixa_renda() -> None:
     conjunto = "Estados selecionados" if ufs else "Brasil"
     concentracao = "baixa_renda_por_100_domicilios"
     rotulos = {
-        "familias_pbf": "Famílias de baixa renda",
-        concentracao: "Famílias de baixa renda por 100 domicílios",
+        "familias_pbf": "Famílias no Bolsa Família",
+        concentracao: "Famílias no Bolsa Família a cada 100 casas",
         "vagas": "Vagas",
         "candidatos": "Candidatos com renda informada",
-        "pct_ate_meio_sm": "% dos candidatos com até ½ salário mínimo",
+        "pct_ate_meio_sm": "% de candidatos de baixa renda",
     }
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Municípios com vagas", numero(len(com_vagas)))
+    k1.metric("Cidades com Pescar", numero(len(com_vagas)))
     k2.metric(
-        "Concentração onde há vagas", numero(taxa_baixa_renda(com_vagas), 1),
-        help="Famílias de baixa renda a cada 100 domicílios, somando os municípios com vagas.",
+        "Bolsa Família nas cidades com Pescar",
+        numero(taxa_baixa_renda(com_vagas)) + " a cada 100 casas",
+        help="Famílias no Bolsa Família a cada 100 domicílios, nas cidades com vagas do Pescar.",
     )
     k3.metric(
-        f"Concentração: {conjunto.lower() if ufs else conjunto}", numero(taxa_geral, 1),
-        help="Famílias de baixa renda a cada 100 domicílios, somando todos os municípios.",
+        "Bolsa Família nos estados selecionados" if ufs else "Bolsa Família no Brasil",
+        numero(taxa_geral) + " a cada 100 casas",
+        help="Famílias no Bolsa Família a cada 100 domicílios, em todas as cidades.",
     )
     k4.metric(
-        "Candidatos com até ½ salário mínimo",
+        "Candidatos de baixa renda",
         numero((renda["pct_ate_meio_sm"] * renda["candidatos"]).sum() / renda["candidatos"].sum())
         + "%" if len(renda) else "—",
-        help="Renda familiar per capita até R$ 759 (2025) ou R$ 810,50 (2026), o limite de "
-        "baixa renda do CadÚnico.",
+        help="Renda por pessoa da família de até ½ salário mínimo: R$ 759 em 2025 e "
+        "R$ 810,50 em 2026, o limite de baixa renda do CadÚnico.",
     )
 
     col_presenca, col_renda = st.columns(2)
@@ -402,9 +404,9 @@ def mostrar_baixa_renda() -> None:
             hover_data={"familias_pbf": ":,.0f", concentracao: ":.1f", "local": False},
             color_discrete_sequence=[COR_SEM_VAGAS], opacity=0.5, labels=rotulos,
             render_mode="svg", height=540,
-            title="O Pescar está onde a baixa renda se concentra? (ponto = município)",
+            title="O Pescar está nas cidades mais pobres? (cada ponto = uma cidade)",
         )
-        fig.update_traces(name="Sem vagas", showlegend=True)
+        fig.update_traces(name="Cidades sem Pescar", showlegend=True)
         if not com_vagas.empty:
             rotulados = [
                 *com_vagas["vagas"].nlargest(2).index,
@@ -424,7 +426,7 @@ def mostrar_baixa_renda() -> None:
                 color_discrete_sequence=[COR_UNIDADE], labels=rotulos, render_mode="svg",
             )
             destaque.update_traces(
-                name="Com vagas do Pescar (tamanho = vagas)", showlegend=True,
+                name="Cidades com Pescar (tamanho = vagas)", showlegend=True,
                 textposition="top center", textfont={"color": COR_TEXTO, "size": 12},
                 marker={"sizemin": 5, "opacity": 0.9, "line": {"width": 1.5, "color": "white"}},
             )
@@ -435,7 +437,7 @@ def mostrar_baixa_renda() -> None:
             annotation_position="top left",
         )
         fig.update_xaxes(
-            title="Famílias de baixa renda (escala logarítmica)",
+            title="Número de famílias no Bolsa Família",
             tickvals=[10, 100, 1_000, 10_000, 100_000, 1_000_000],
             ticktext=["10", "100", "1 mil", "10 mil", "100 mil", "1 mi"],
         )
@@ -459,7 +461,7 @@ def mostrar_baixa_renda() -> None:
                     "rotulo": False,
                 },
                 color_discrete_sequence=[COR_NEUTRA], labels=rotulos, height=540,
-                title="Município mais vulnerável, candidatos mais pobres? (tamanho = candidatos)",
+                title="Cidade mais pobre, candidatos mais pobres? (tamanho = candidatos)",
             )
             fig.update_traces(
                 textposition="top center", textfont={"color": COR_TEXTO, "size": 12},
