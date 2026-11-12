@@ -14,8 +14,14 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from analise.atratividade import atratividade_por_unidade  # noqa: E402
+from analise.vulnerabilidade import (  # noqa: E402
+    com_concentracao,
+    presenca_por_municipio,
+    renda_candidatos_por_municipio,
+)
 from preprocess import NAO_INFORMADO  # noqa: E402
 from utils.paths import (  # noqa: E402
+    BAIXA_RENDA_MUNICIPIOS_PATH,
     CONTROLE_TURMA_PROCESSADO_PATH,
     INSCRITOS_UNIFICADOS_PATH,
     PROCESSED_DATA_DIR,
@@ -31,6 +37,8 @@ CORES_ANO = {"2025": "#1f6fb5", "2026": "#d95f0a"}
 CORES_MODALIDADE = {"APRENDIZ": "#6250d6", "SOCIAL": "#1baf7a"}
 COR_NEUTRA = "#475569"
 COR_UNIDADE = "#E3312D"
+COR_SEM_VAGAS = "#b4b8bf"
+COR_TEXTO = "#0b0b0b"
 AUSENTES = {NAO_INFORMADO, "Não declarada"}
 
 VARIAVEIS_CATEGORICAS = {
@@ -63,6 +71,18 @@ def carregar_dados() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     distancias["ano"] = distancias["ano_inscricao"].astype(str)
     turmas = pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]  # 1ª linha é total
     return inscritos, distancias, atratividade_por_unidade(distancias, turmas)
+
+
+@st.cache_data
+def carregar_baixa_renda() -> tuple[pd.DataFrame, pd.DataFrame]:
+    municipios = com_concentracao(pd.read_csv(BAIXA_RENDA_MUNICIPIOS_PATH))
+    return municipios, pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]
+
+
+def numero(valor: float, casas: int = 0) -> str:
+    if pd.isna(valor):
+        return "—"
+    return f"{valor:,.{casas}f}".translate(str.maketrans(",.", ".,"))
 
 
 def preenchido(serie: pd.Series) -> pd.Series:
@@ -110,8 +130,13 @@ if ins.empty:
     st.warning("Nenhum inscrito para os filtros selecionados.")
     st.stop()
 
-aba_perfil, aba_distancia, aba_sobre = st.tabs(
-    ["Perfil dos inscritos", "Distância e atratividade", "Sobre os dados"]
+aba_perfil, aba_distancia, aba_renda, aba_sobre = st.tabs(
+    [
+        "Perfil dos inscritos",
+        "Distância e atratividade",
+        "Baixa renda e presença",
+        "Sobre os dados",
+    ]
 )
 
 # ---------------------------------------------------------------- Pergunta 1
@@ -198,7 +223,7 @@ with aba_perfil:
         st.dataframe(perfil_unidade, hide_index=True, width="stretch")
 
 # ---------------------------------------------------------------- Pergunta 2
-with aba_distancia:
+def mostrar_distancia() -> None:
     st.subheader(
         "Os candidatos vão mais longe por unidades mais concorridas ou com benefício?"
     )
@@ -213,7 +238,7 @@ with aba_distancia:
     )
     if pontos.empty:
         st.info("Sem candidatos com vagas no Controle de Turma para esses filtros.")
-        st.stop()
+        return
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Distância mediana", f"{pontos['distancia_unidade_km'].median():.1f} km")
@@ -311,6 +336,151 @@ with aba_distancia:
         "O endereço da Sulgás (Canoas) diverge do município da turma (Porto Alegre)."
     )
 
+with aba_distancia:
+    mostrar_distancia()
+
+
+# ---------------------------------------------------------------- Pergunta 3
+def taxa_baixa_renda(frame: pd.DataFrame) -> float:
+    domicilios = frame["domicilios_2022"].sum()
+    return frame["familias_pbf"].sum() / domicilios * 100 if domicilios else float("nan")
+
+
+def mostrar_baixa_renda() -> None:
+    municipios, turmas = carregar_baixa_renda()
+    mes = str(municipios["mes_referencia"].iloc[0])
+    st.subheader(
+        "O Pescar oferece vagas onde se concentram as famílias de baixa renda, "
+        "e a renda dos candidatos reflete essa vulnerabilidade?"
+    )
+    ufs = st.multiselect(
+        "Estados", sorted(municipios["uf"].unique()), placeholder="Todos os estados",
+        help="Vale para o gráfico de municípios; os candidatos seguem os filtros do topo.",
+    )
+    presenca = presenca_por_municipio(
+        municipios, turmas[turmas["ano_letivo"].astype(str).isin(anos)]
+    ).dropna(subset=["baixa_renda_por_100_domicilios"])
+    if ufs:
+        presenca = presenca[presenca["uf"].isin(ufs)]
+    presenca = presenca.assign(local=presenca["municipio"] + " (" + presenca["uf"] + ")")
+    com_vagas = presenca[presenca["vagas"] > 0]
+    renda = renda_candidatos_por_municipio(ins, municipios)
+    taxa_geral = taxa_baixa_renda(presenca)
+    conjunto = "Estados selecionados" if ufs else "Brasil"
+    concentracao = "baixa_renda_por_100_domicilios"
+    rotulos = {
+        "familias_pbf": "Famílias de baixa renda",
+        concentracao: "Famílias de baixa renda por 100 domicílios",
+        "vagas": "Vagas",
+        "candidatos": "Candidatos com renda informada",
+        "pct_ate_meio_sm": "% dos candidatos com até ½ salário mínimo",
+    }
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Municípios com vagas", numero(len(com_vagas)))
+    k2.metric(
+        "Concentração onde há vagas", numero(taxa_baixa_renda(com_vagas), 1),
+        help="Famílias de baixa renda a cada 100 domicílios, somando os municípios com vagas.",
+    )
+    k3.metric(
+        f"Concentração: {conjunto.lower() if ufs else conjunto}", numero(taxa_geral, 1),
+        help="Famílias de baixa renda a cada 100 domicílios, somando todos os municípios.",
+    )
+    k4.metric(
+        "Candidatos com até ½ salário mínimo",
+        numero((renda["pct_ate_meio_sm"] * renda["candidatos"]).sum() / renda["candidatos"].sum())
+        + "%" if len(renda) else "—",
+        help="Renda familiar per capita até R$ 759 (2025) ou R$ 810,50 (2026), o limite de "
+        "baixa renda do CadÚnico.",
+    )
+
+    col_presenca, col_renda = st.columns(2)
+    with col_presenca:
+        fig = px.scatter(
+            presenca[presenca["vagas"] == 0], x="familias_pbf", y=concentracao,
+            log_x=True, hover_name="local",
+            hover_data={"familias_pbf": ":,.0f", concentracao: ":.1f", "local": False},
+            color_discrete_sequence=[COR_SEM_VAGAS], opacity=0.5, labels=rotulos,
+            render_mode="svg", height=540,
+            title="O Pescar está onde a baixa renda se concentra? (ponto = município)",
+        )
+        fig.update_traces(name="Sem vagas", showlegend=True)
+        if not com_vagas.empty:
+            rotulados = [
+                *com_vagas["vagas"].nlargest(2).index,
+                com_vagas["familias_pbf"].idxmax(),
+                com_vagas[concentracao].idxmax(),
+            ]
+            destaque = px.scatter(
+                com_vagas.assign(
+                    rotulo=com_vagas["municipio"].where(com_vagas.index.isin(rotulados), "")
+                ),
+                x="familias_pbf", y=concentracao, size="vagas", size_max=34,
+                text="rotulo", hover_name="local",
+                hover_data={
+                    "familias_pbf": ":,.0f", concentracao: ":.1f", "vagas": True,
+                    "rotulo": False,
+                },
+                color_discrete_sequence=[COR_UNIDADE], labels=rotulos, render_mode="svg",
+            )
+            destaque.update_traces(
+                name="Com vagas do Pescar (tamanho = vagas)", showlegend=True,
+                textposition="top center", textfont={"color": COR_TEXTO, "size": 12},
+                marker={"sizemin": 5, "opacity": 0.9, "line": {"width": 1.5, "color": "white"}},
+            )
+            fig.add_traces(destaque.data)
+        fig.add_hline(
+            y=taxa_geral, line_width=1, line_color="#898781",
+            annotation_text=f"{conjunto}: {numero(taxa_geral, 1)}",
+            annotation_position="top left",
+        )
+        fig.update_xaxes(
+            title="Famílias de baixa renda (escala logarítmica)",
+            tickvals=[10, 100, 1_000, 10_000, 100_000, 1_000_000],
+            ticktext=["10", "100", "1 mil", "10 mil", "100 mil", "1 mi"],
+        )
+        fig.update_layout(legend={"orientation": "h", "y": -0.18}, separators=",.")
+        st.plotly_chart(fig, width="stretch")
+
+    with col_renda:
+        if renda.empty:
+            st.info("Nenhum município com 30 candidatos com renda informada para esses filtros.")
+        else:
+            rotulados = [
+                *renda["candidatos"].nlargest(6).index,
+                renda[concentracao].idxmin(), renda[concentracao].idxmax(),
+            ]
+            fig = px.scatter(
+                renda.assign(rotulo=renda["municipio"].where(renda.index.isin(rotulados), "")),
+                x=concentracao, y="pct_ate_meio_sm", size="candidatos", size_max=36,
+                text="rotulo", hover_name="municipio",
+                hover_data={
+                    concentracao: ":.1f", "pct_ate_meio_sm": ":.1f", "candidatos": True,
+                    "rotulo": False,
+                },
+                color_discrete_sequence=[COR_NEUTRA], labels=rotulos, height=540,
+                title="Município mais vulnerável, candidatos mais pobres? (tamanho = candidatos)",
+            )
+            fig.update_traces(
+                textposition="top center", textfont={"color": COR_TEXTO, "size": 12},
+                marker={"sizemin": 5, "line": {"width": 2, "color": "white"}},
+            )
+            fig.update_layout(separators=",.")
+            st.plotly_chart(fig, width="stretch")
+
+    st.caption(
+        f"Famílias de baixa renda: beneficiárias do Bolsa Família em {mes[4:]}/{mes[:4]}, a cada "
+        "100 domicílios do "
+        "Censo 2022 (passa de 100 onde há mais famílias atendidas do que domicílios "
+        "recenseados). Vagas: Controle de Turma, nos anos selecionados. Candidatos: município "
+        "onde moram, com 30 ou mais que informaram a renda. Fontes: Portal da Transparência "
+        "e IBGE."
+    )
+
+
+with aba_renda:
+    mostrar_baixa_renda()
+
 # ---------------------------------------------------------------- Sobre
 with aba_sobre:
     st.markdown(
@@ -320,8 +490,8 @@ with aba_sobre:
    como ele varia entre 2025 e 2026 e entre unidades, considerando a cobertura de cada variável?
 2. Os candidatos aceitam se deslocar mais longe por unidades mais concorridas ou que oferecem
    benefício (modalidade Aprendiz, remunerada)?
-3. O Projeto Pescar está presente nos municípios com maior concentração de famílias de baixa renda?
-   *(em desenvolvimento — depende de dado externo)*
+3. O Projeto Pescar está presente e oferecendo vagas nos municípios com maior concentração de
+   famílias de baixa renda, e a renda dos candidatos reflete a vulnerabilidade dessas localidades?
 
 **Limitações**
 - 99% dos inscritos são de unidades do RS.
@@ -331,6 +501,10 @@ with aba_sobre:
   matrícula ou conclusão.
 - Vagas e modalidade vêm do Controle de Turma; unidades-ano sem turma correspondente ficam fora da
   análise de distância.
+- A baixa renda por município vem do Bolsa Família (Portal da Transparência), cujas famílias saem
+  do CadÚnico com renda per capita de até R$ 218, dividida pelos domicílios do Censo 2022 (IBGE).
+- A renda dos candidatos é autodeclarada na inscrição; a dos municípios vem de registros
+  administrativos. A comparação mostra tendência, não equivalência entre as duas medidas.
 """
     )
     st.markdown("**Cobertura de cada variável (% preenchido)**")
