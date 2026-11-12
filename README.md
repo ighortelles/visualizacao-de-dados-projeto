@@ -186,12 +186,23 @@ Abra a pasta no editor, selecione o interpretador de `.venv` e execute as célul
 1. `notebooks/01_analise_exploratoria_dados_brutos.ipynb` — inspeciona as fontes originais.
 2. `notebooks/02_preprocessamento.ipynb` — executa os pipelines e atualiza os CSVs em `data/processed/`.
 3. `notebooks/03_analise_exploratoria_dados_processados.ipynb` — analisa os CSVs processados. Execute depois do notebook 02.
+4. `notebooks/04_perguntas_negocio.ipynb` — responde às perguntas de negócio. Usa `data/processed/distancias_inscritos.csv`, gerado por `add_distance_to_unit` em `src/preprocess/geolocalizacao.py` (geocodificação via Nominatim, com cache em `data/metadata/geocodificacao_cache.csv`).
 
 Os notebooks calculam os caminhos do projeto por meio de `src/utils/paths.py`; podem ser abertos a partir da raiz do repositório ou da pasta `notebooks`.
 
+### Dashboard
+
+Na raiz do repositório:
+
+```bash
+uv run streamlit run app/streamlit_app.py
+```
+
+O dashboard abre em `http://localhost:8501` e lê apenas os CSVs de `data/processed/`.
+
 ### Acesso online
 
-O dashboard ainda não foi implementado ou publicado. O link da aplicação será acrescentado quando houver uma versão disponível.
+O dashboard ainda não foi publicado. O link da aplicação será acrescentado quando houver uma versão disponível.
 
 ## Estrutura do repositório
 
