@@ -4,7 +4,7 @@
 
 Projeto acadêmico da disciplina **Visualização de Dados (98H07-04), da PUCRS**, desenvolvido a partir da especificação do projeto final disponível em [`docs/specifications/2026-2-EspecificacaoProjetoFinal.pdf`](docs/specifications/2026-2-EspecificacaoProjetoFinal.pdf).
 
-O trabalho explora dados dos programas e dos inscritos da Fundação Projeto Pescar, prepara fontes de diferentes períodos para análise e propõe visualizações interativas que apoiem perguntas de negócio. O projeto está na etapa de análise e preparação: os notebooks exploratórios e os pipelines de pré-processamento estão no repositório; o dashboard ainda será especificado e implementado.
+O trabalho explora dados dos programas e dos inscritos da Fundação Projeto Pescar, prepara fontes de diferentes períodos para análise e propõe visualizações interativas que apoiem perguntas de negócio. O painel interativo está implementado em Streamlit (`app/`) e responde a três perguntas de negócio. Os notebooks documentam a exploração, o pré-processamento e as respostas, e os pipelines ficam em `src/`.
 
 ## Contexto
 
@@ -31,28 +31,26 @@ O enunciado divide o trabalho em duas partes, alinhadas às etapas de entendimen
 |---|---|
 | Inventário e análise exploratória das fontes | Documentados no notebook 01. |
 | Pipelines e exportação dos quatro datasets | Implementados em `src/preprocess/` e executados pelo notebook 02. |
-| Análise dos dados processados | Gráficos Plotly e tabelas estão no notebook 03. |
-| Perguntas de negócio | Uma pergunta está registrada no notebook; este README sugere outras para chegar ao mínimo de três exigido. A seleção final ainda precisa ser confirmada. |
-| Ambiente gratuito para o dashboard | A escolher e justificar. |
-| Dashboard, avaliação, publicação e relatório final | Ainda não implementados neste repositório. |
+| Análise dos dados processados | Gráficos Plotly e tabelas no notebook 03. |
+| Perguntas de negócio | Três perguntas definidas e respondidas no notebook 04 e no painel. |
+| Ambiente do dashboard | Streamlit: gratuito, em Python como os pipelines e com publicação gratuita no Streamlit Community Cloud. |
+| Dashboard | Implementado em `app/`, com uma aba por pergunta, filtros na barra lateral, atualização dos dados externos e envio de planilhas do Pescar. |
+| Publicação online | Pendente; o link entra em [Acesso online](#acesso-online). |
+| Relatório e pitch da Parte II | Em preparação. |
 
 ## Perguntas de negócio
 
-O notebook 03 registra atualmente esta pergunta exploratória:
+O painel e o notebook 04 respondem a três perguntas:
 
-1. Qual é o perfil social, demográfico, escolar e profissional predominante entre os inscritos? Esse perfil varia entre anos e unidades? Quais características estão associadas às diferenças observadas?
+1. Qual é o **perfil** social, demográfico, escolar e profissional predominante entre os inscritos e como ele varia entre 2025 e 2026 e entre as unidades, considerando a cobertura de cada variável? *(aba "Perfil dos inscritos")*
+2. Os candidatos aceitam se deslocar **mais longe** por unidades mais concorridas ou que oferecem **benefício** (modalidade Aprendiz, com remuneração)? *(aba "Distância, atratividade e permanência")*
+3. O Projeto Pescar está presente e oferecendo vagas nos municípios com maior concentração de famílias em situação de **vulnerabilidade**, e a renda dos candidatos inscritos reflete a vulnerabilidade financeira dessas localidades? *(aba "Vulnerabilidade e presença")*
 
-O enunciado exige **no mínimo três perguntas de negócio**. As questões abaixo são propostas de trabalho, derivadas das fontes disponíveis, e ainda precisam ser discutidas e confirmadas pelo grupo:
-
-2. Como a distribuição dos inscritos por cidade e estado se relaciona à localização e à situação das unidades da Fundação?
-3. Como variam, por ano letivo e modalidade, o número de turmas, as vagas oferecidas e as matrículas registradas?
-4. Como os registros de desistência e desligamento, incluindo seus motivos e meses de ocorrência, variam entre anos, unidades e modalidades?
-
-As perguntas finais devem ser delimitadas de acordo com a qualidade, a cobertura e a possibilidade de integração das fontes. Por exemplo, a análise de desistências não deve ser apresentada como taxa sem um denominador confiável de jovens matriculados e expostos ao risco de desistência.
+A pergunta 2 substitui a versão original ("a região geográfica influencia a probabilidade de concluir o curso?"): as bases não permitem ligar um candidato à sua matrícula e conclusão, porque `codigo_candidato` (inscritos) e `numero_matricula` (Registro DD) vêm de sistemas diferentes. Como complemento à pergunta 2, a mesma aba mostra quando ocorrem as desistências e os desligamentos nas turmas.
 
 ## Fontes de dados
 
-Os arquivos originais estão em `data/raw/`. Os notebooks tratam essas fontes como entrada e não as alteram. Os arquivos processados são gravados em `data/processed/`.
+Os arquivos originais ficam em `data/raw/`, fora do git, porque contêm dados pessoais. Os notebooks tratam essas fontes como entrada e não as alteram. Os arquivos processados são gravados em `data/processed/`. Novas planilhas também podem ser enviadas pelo painel (veja [Dashboard](#dashboard)).
 
 | Dataset | Fonte original | Estrutura observada | Arquivo processado |
 |---|---|---|---|
@@ -70,16 +68,22 @@ No snapshot processado analisado pelos notebooks, há 12.618 registros de inscri
 - **Controle de Turma:** modalidade, ano letivo e semestre, coordenação e educador social, unidade, curso, carga horária, jornada, turno, datas de início e término, município e UF, vagas, matrículas e contagens de jovens.
 - **Registro DD:** ano, semestre e mês, modalidade, unidade, coordenador, data de registro, matrícula, motivo e campos de desistência e desligamento.
 
-### Dados externos de baixa renda
+### Dados externos de vulnerabilidade
 
-A pergunta sobre a presença do Pescar em municípios de baixa renda usa duas fontes públicas, reunidas por `src/preprocess/baixa_renda.py` em `data/processed/baixa_renda_municipios.csv`, com uma linha por município.
+A pergunta 3 usa duas fontes públicas, reunidas por `src/preprocess/vulnerabilidade_municipal.py` em `data/processed/vulnerabilidade_municipios.csv`, com uma linha por município.
 
 | Dado | Fonte | Uso |
 |---|---|---|
-| Famílias beneficiárias do Bolsa Família em 09/2026 | Portal da Transparência (CGU), arquivo mensal de pagamentos | Famílias de baixa renda por município. O arquivo, de cerca de 330 MB, fica em `data/raw/externos/`; só a contagem por município vai para o CSV. |
-| Domicílios ocupados do Censo 2022 | IBGE/SIDRA, tabela 4712 | Denominador da concentração: famílias de baixa renda a cada 100 domicílios. |
+| Famílias beneficiárias do Bolsa Família no mês mais recente publicado (10/2026 nesta versão) | [Portal da Transparência (CGU)](https://portaldatransparencia.gov.br/download-de-dados/novo-bolsa-familia), arquivo mensal de pagamentos | Famílias em situação de vulnerabilidade por município. O arquivo, de cerca de 330 MB, fica em `data/raw/externos/`; só a contagem por município vai para o CSV. |
+| Estimativa anual da população residente (2026 nesta versão) | [IBGE/SIDRA, tabela 6579](https://sidra.ibge.gov.br/tabela/6579) | Tamanho da cidade e denominador do indicador: famílias no Bolsa Família a cada 100 habitantes. É a estimativa do mesmo ano do Bolsa Família; o próximo Censo está previsto para 2030. |
 
-As famílias do Bolsa Família são selecionadas no CadÚnico, entre as que têm renda per capita de até R$ 218. As duas fontes são unidas por nome do município e UF; os poucos municípios com grafia diferente entre elas ficam fora da análise.
+As famílias do Bolsa Família são selecionadas no CadÚnico, entre as que têm renda de até R$ 218 por pessoa. As duas fontes são unidas por nome do município e UF; os 32 municípios com grafia diferente entre elas ficam fora da análise. O botão "Atualizar dados externos", na barra lateral do painel, busca o mês e o ano mais recentes; se uma fonte estiver fora do ar, os dados anteriores são mantidos e o painel avisa qual falhou.
+
+A localização dos bairros dos candidatos e das unidades, usada no cálculo de distância, vem do [OpenStreetMap](https://www.openstreetmap.org/copyright), pelo serviço [Nominatim](https://nominatim.org/), com cache em `data/metadata/geocodificacao_cache.csv`.
+
+#### Por que Bolsa Família e não CadÚnico
+
+A intenção original era medir a vulnerabilidade de cada cidade pelas famílias do **CadÚnico com até ½ salário mínimo por pessoa**, a mesma régua usada para a renda dos candidatos, pela API MiSocial do Ministério do Desenvolvimento e Assistência Social. A API está fora do ar desde 21/10/2026, em manutenção de segurança do ministério, assim como o CECAD e o VIS DATA; em 01/12/2026 seguia indisponível. O grupo decidiu seguir com o Bolsa Família, sem alternar entre fontes. O impacto dessa troca, no formato dos dados e na lógica do negócio, está em [Cuidados e limitações conhecidos](#cuidados-e-limitações-conhecidos).
 
 ## Análise exploratória
 
@@ -118,32 +122,86 @@ Campos pessoais ou sensíveis, como data completa de nascimento, telefones e des
 - **Controle de Turma:** turmas por ano e modalidade, situação, comparação entre vagas e matrículas, relação vagas/matrículas por turma e cursos com mais turmas.
 - **Registro DD:** registros por mês e ano, motivos mais frequentes, distribuição dos valores registrados em desistência e registros marcados como desligamento.
 
-As visualizações nos notebooks apoiam exploração por hover, legenda e zoom. Elas ainda não estão organizadas em um dashboard publicado.
+As visualizações nos notebooks apoiam exploração por hover, legenda e zoom.
+
+### 04. Perguntas de negócio
+
+[`notebooks/04_perguntas_negocio.ipynb`](notebooks/04_perguntas_negocio.ipynb) responde às perguntas 1 e 2 com os dados processados e a distância de cada candidato até a unidade, e registra as limitações de cada resposta. A pergunta 3, que depende dos dados externos, é respondida no painel.
 
 ## Cuidados e limitações conhecidos
 
-- A estrutura e a cobertura das planilhas de inscritos variam por unidade e período; mudanças nas perguntas podem exigir atualização do mapeamento de cabeçalhos.
-- O pré-processamento atual remove duplicatas de inscritos pela combinação de unidade, ano e código do candidato, preservando a primeira ocorrência. A escolha dessa ocorrência depende da ordem de leitura alfabética dos arquivos.
-- A primeira linha de Controle de Turma parece ser um total agregado (370 matrículas e zero vagas) e ainda está presente no conjunto processado. Totais agregados devem ser interpretados com cuidado até que essa linha seja classificada ou separada.
-- Registro DD tem muitos campos ausentes e categorias de modalidade que precisam de validação com quem conhece a planilha. Os campos de desistência e desligamento não devem ser interpretados como taxa sem validar sua semântica e obter um denominador apropriado.
-- Nomes de unidades e localidades podem variar entre fontes. Uma análise integrada precisa validar as chaves e a correspondência de unidades antes de comparar inscritos, turmas, endereços e registros.
-- O processamento atual não geocodifica endereços; os gráficos geográficos são comparações por cidade e UF, não mapas de coordenadas.
-- Os números e padrões são descritivos. Não demonstram causalidade entre características sociais e participação, conclusão, desistência ou desligamento.
+O mesmo conteúdo aparece no painel, na aba "Sobre o projeto e os dados".
 
-## Proposta inicial de visualizações para o dashboard
+### Dados do Pescar
 
-A especificação exige escolher diferentes formas de visualização, justificar sua adequação às perguntas e indicar dados e interações. A tabela abaixo registra uma direção inicial; as escolhas devem ser confirmadas e refinadas antes da implementação.
+- Os registros são **inscrições**, não matrículas: não há vínculo que permita acompanhar a matrícula ou a conclusão de cada candidato.
+- Duplicidades são removidas pela combinação de unidade, ano e código do candidato, mantendo a primeira ocorrência. Quem se inscreveu em mais de uma unidade ou ano aparece mais de uma vez; os totais não representam necessariamente pessoas únicas.
+- O preenchimento das planilhas varia entre unidades e anos. Diferenças no perfil podem refletir também mudanças na cobertura das respostas, e comparações com poucas respostas pedem cautela.
+- 90 candidatos (0,7% dos que informaram o estado) aparecem com estado diferente do da unidade, quase sempre por erro de preenchimento: "Porto Alegre do Norte (MT)", por exemplo, aparece 29 vezes. Os dados foram mantidos como vieram.
 
-| Pergunta/tema | Dados | Representações iniciais | Interações a especificar |
-|---|---|---|---|
-| Perfil e mudanças entre períodos | Inscritos, ano, unidade e atributos demográficos, escolares e familiares | Gráficos de barras agrupadas, histogramas sobrepostos e boxplots | Filtros por ano e unidade; hover para valores; comparação de distribuições |
-| Cobertura territorial das unidades e inscritos | Endereços e localidade dos inscritos | Barras por UF/cidade; mapa somente se houver geocodificação validada | Filtros por status, estado e cidade; seleção coordenada entre vistas |
-| Oferta e preenchimento das turmas | Controle de Turma: ano letivo, modalidade, vagas, matrículas, curso e unidade | Séries temporais ou small multiples, barras comparativas e dispersão vagas versus matrículas | Filtros por período, modalidade, unidade e curso; destaque de turmas com vagas e matrículas divergentes |
-| Desistências e desligamentos | Registro DD: mês, ano, motivo, unidade e modalidade | Barras por período e motivo; calendar heatmap se a cobertura temporal permitir | Filtros por ano, unidade e modalidade; inspeção de motivos e registros |
+### Recorte por estado
+
+- Os estados analisados são os das unidades presentes nas planilhas de inscritos; hoje, só o RS. O Controle de Turma registra vagas em outros 10 estados (1.361 das 2.736 vagas de 2025 e 2026), que ficam fora da análise de vulnerabilidade até que sejam enviadas planilhas de inscritos dessas unidades.
+
+### Distância
+
+- As distâncias são **em linha reta entre o centro do bairro do candidato e a unidade**. Não representam percurso por ruas, tempo de viagem ou condições de transporte.
+- A localização vem do OpenStreetMap, e a análise usa só candidatos com bairro localizado. Yara, Hub e Instituto Horizonte usam o centro da cidade como referência, e o endereço da Sulgás, em Canoas, diverge do município da turma, Porto Alegre.
+
+### Permanência (Registro DD)
+
+- A seção mostra **contagens, não taxas**: o arquivo não informa quantos jovens estavam matriculados em cada turma.
+- O arquivo cobre de junho de 2025 a setembro de 2026. O motivo da saída foi informado em 0% dos registros de 2025 e em 98% dos de 2026, e 40% dos registros não informam a modalidade.
+- 22 dos 203 registros são de unidades cujo estado não foi identificado no Controle de Turma e ficam fora do recorte.
+
+### Vulnerabilidade: Bolsa Família no lugar do CadÚnico
+
+- **Intenção original:** medir a vulnerabilidade de cada cidade pelas famílias do CadÚnico com até ½ salário mínimo por pessoa, a mesma régua usada para os candidatos, pela API MiSocial do Ministério do Desenvolvimento e Assistência Social.
+- **O que aconteceu:** a API está fora do ar desde 21/10/2026, em manutenção de segurança do ministério, assim como o CECAD e o VIS DATA; em 01/12/2026 seguia indisponível. Por isso o painel usa as famílias beneficiárias do Bolsa Família.
+- **Impacto no formato dos dados:** o Bolsa Família é um arquivo mensal de pagamentos, com uma linha por família e cerca de 330 MB. Ele não traz o código IBGE do município, então a junção com a população é feita por nome e UF, e 32 municípios ficam sem correspondência. O arquivo conta famílias, sem número de pessoas nem renda.
+- **Impacto na lógica do negócio:** o Bolsa Família cobre só as famílias com até R$ 218 por pessoa que recebem o benefício. Ficam de fora as famílias entre R$ 218 e ½ salário mínimo e as que têm direito, mas não recebem. Por isso o indicador subestima a vulnerabilidade, e diferenças entre cidades podem refletir também a cobertura do programa. Além disso, os candidatos são medidos por ½ salário mínimo e as cidades pelo Bolsa Família: são réguas diferentes, e a comparação indica tendência, não equivalência.
+- **Evidência:** nos 144 municípios do Pará com cópia da resposta da API de 09/2026 no Internet Archive, as contagens das duas fontes tiveram correlação de 0,99. As cidades se ordenam de forma parecida, embora os totais sejam diferentes.
+
+### Indicador municipal
+
+- O indicador é o número de famílias no Bolsa Família a cada 100 habitantes, com a estimativa de população do IBGE. A estimativa é uma projeção feita a partir do Censo 2022, menos precisa em cidades pequenas.
+- Famílias e pessoas são unidades diferentes: o indicador não representa a proporção de pessoas em situação de vulnerabilidade.
+- A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos. A comparação por cidade inclui só as cidades com 30 ou mais candidatos com renda informada.
+
+### Publicação e planilhas enviadas
+
+- Na versão online, os dados atualizados pelo botão e as planilhas enviadas ficam no servidor só até ele reiniciar; depois, volta a valer a base do repositório.
+- As planilhas enviadas valem só na sessão de quem enviou.
+
+### Interpretação
+
+- Os resultados são descritivos. Uma associação entre distância, concorrência e modalidade não demonstra que os candidatos escolhem uma unidade pela remuneração ou aceitam deslocamentos maiores por esse motivo.
+
+## Escolha das visualizações
+
+Cada gráfico do painel segue um método do [Data Viz Catalogue](https://datavizcatalogue.com/), indicado pela professora como referência. A tabela traz a pergunta que o gráfico responde, as funções que o catálogo atribui ao método, o motivo da escolha e o cuidado que o catálogo recomenda, com o modo como o painel o atende.
+
+| Aba e gráfico | Método (catálogo) | Funções no catálogo | Por que este método | Cuidado do catálogo e como o painel atende |
+|---|---|---|---|---|
+| Perfil: característica por ano | [Multi-set bar chart](https://datavizcatalogue.com/methods/multiset_barchart.html) | Comparações, distribuição, padrões, relações | Compara as mesmas categorias (sexo, raça, escolaridade…) entre 2025 e 2026. | Fica difícil de ler com muitas barras por grupo: no máximo 8 categorias, uma barra por ano, com cor fixa para cada ano. |
+| Perfil: renda per capita por ano | [Box & whisker plot](https://datavizcatalogue.com/methods/box_plot.html) | Distribuição, amplitude; em grupo, comparações e padrões | Mostra mediana, quartis e assimetria da renda em pouco espaço, lado a lado por ano. | Valores extremos esticam a leitura: a caixa mostra os 50% centrais e o hover dá os valores. |
+| Perfil: comparação entre unidades | [Bar chart](https://datavizcatalogue.com/methods/bar_chart.html) | Comparações, padrões | Compara uma métrica escolhida entre as unidades, que são categorias discretas. | O catálogo separa barras (categorias) de histograma (intervalos contínuos): as unidades são categorias ordenadas pelo valor, com a separação por ano opcional. |
+| Distância: onde moram os candidatos | [Bubble map](https://datavizcatalogue.com/methods/bubble_map.html) | Localização, proporções | Mostra onde se concentram os candidatos, com área proporcional aos candidatos de cada bairro. | Bolhas grandes se sobrepõem: transparência e tamanho máximo limitado; as unidades aparecem em vermelho por cima. |
+| Distância: concorrência × distância | [Bubble chart](https://datavizcatalogue.com/methods/bubble_chart.html) e [scatterplot](https://datavizcatalogue.com/methods/scatterplot.html) | Relações, padrões, comparações, proporções | Relaciona candidatos por vaga e distância mediana de cada unidade em cada ano; cor = modalidade, área = inscritos. | Área, não diâmetro, representa o valor; e correlação não é causa: a legenda e a ajuda do indicador dizem isso. |
+| Distância: distância por modalidade | [Box & whisker plot](https://datavizcatalogue.com/methods/box_plot.html) | Distribuição, amplitude, comparações | Compara a distribuição das distâncias entre Aprendiz e Social. | Valores extremos achatam as caixas: o eixo vai de 0 a 40 km e os pontos isolados não aparecem. |
+| Distância: distância casa → unidade, uma unidade por painel | [Histogram](https://datavizcatalogue.com/methods/histogram.html) em small multiples | Distribuição, padrões | Mostra o formato da distribuição de cada unidade; o catálogo não tem página de small multiples, técnica pedida no enunciado. | Comparar histogramas exige a mesma escala: barras de 2 km, eixos compartilhados de 0 a 40 km e painéis ordenados pela mediana. |
+| Permanência: registros por mês | [Heatmap](https://datavizcatalogue.com/methods/heatmap.html) em forma de [calendar](https://datavizcatalogue.com/methods/calendar.html) | Comparações, dados ao longo do tempo, padrões | Anos nas linhas e meses nas colunas mostram quando se concentram desistências e desligamentos. | A legenda é obrigatória e tons são difíceis de comparar: escala de uma cor com legenda, número escrito em cada célula e meses fora do período em branco. |
+| Permanência: motivos registrados | [Bar chart](https://datavizcatalogue.com/methods/bar_chart.html) | Comparações, padrões | Ordena os motivos de saída pela frequência. | "Não informado" fica em cinza, no fim, para não competir com os motivos. |
+| Vulnerabilidade: onde estão as famílias no Bolsa Família e as vagas | [Multi-set bar chart](https://datavizcatalogue.com/methods/multiset_barchart.html) | Comparações, distribuição | Divide as cidades em 5 grupos de vulnerabilidade e compara a parte das famílias e a parte das vagas em cada grupo. | Poucas barras por grupo (duas); azul para dado público e vermelho para dado do Pescar; clicar num grupo destaca suas cidades no gráfico ao lado. |
+| Vulnerabilidade: o Pescar está nas cidades com maior vulnerabilidade? | [Scatterplot](https://datavizcatalogue.com/methods/scatterplot.html) e [bubble chart](https://datavizcatalogue.com/methods/bubble_chart.html) | Relações, padrões, proporções | Cruza o tamanho da cidade (escala log) com famílias a cada 100 habitantes; as cidades com Pescar são bolhas com área = vagas. | Muitas bolhas dificultam a leitura: só as cidades com Pescar viram bolhas; as demais são pontos pequenos e claros. |
+| Vulnerabilidade: cidades mais vulneráveis, candidatos mais vulneráveis? | [Scatterplot](https://datavizcatalogue.com/methods/scatterplot.html) com linha de tendência | Relações, padrões | Relaciona a vulnerabilidade da cidade e a parte dos candidatos com até ½ salário mínimo por pessoa. | A linha de tendência ajuda a leitura, mas correlação não é causa: a legenda diz que a reta indica direção, não causa. |
+| Vulnerabilidade: renda por pessoa dos candidatos, por cidade | [Box & whisker plot](https://datavizcatalogue.com/methods/box_plot.html) | Distribuição, amplitude, comparações | Uma caixa por cidade, ordenadas pela vulnerabilidade, com a linha de ½ salário mínimo. | Bigodes até 1,5 vez a amplitude interquartil; as respostas além disso não aparecem, mas entram na mediana, e a legenda explica isso. |
+
+Os indicadores no topo de cada aba e as tabelas de unidades e cidades complementam os gráficos com os valores exatos.
 
 ## Requisitos do enunciado e entregáveis
 
-O trabalho é desenvolvido em grupo de 3 a 4 alunos. O ambiente de desenvolvimento do dashboard deve ser gratuito, por exemplo Streamlit ou Dash; a escolha ainda não está registrada como decisão final neste repositório.
+O trabalho é desenvolvido em grupo de 3 a 4 alunos. O ambiente de desenvolvimento do dashboard deve ser gratuito, por exemplo Streamlit ou Dash; o grupo escolheu Streamlit.
 
 ### Parte I — análise e proposta
 
@@ -209,35 +267,52 @@ Na raiz do repositório:
 uv run streamlit run app/streamlit_app.py
 ```
 
-O dashboard abre em `http://localhost:8501` e lê apenas os CSVs de `data/processed/`.
+O dashboard abre em `http://localhost:8501` e lê os CSVs de `data/processed/`. A barra lateral reúne:
 
-Para atualizar os dados externos de baixa renda usados na aba "Baixa renda e presença":
+- **Filtros gerais** (ano, estado quando houver mais de um, unidades) e os filtros da aba aberta.
+- **Planilhas do Pescar:** envio de planilhas de inscritos (`<Unidade> <Ano>.xlsx`), do NIGE ou de endereços das unidades. O tipo é reconhecido sozinho, o original é guardado como veio em `data/raw/uploads/<data-hora>/` e a versão tratada vale só na sessão de quem enviou.
+- **Dados externos:** o botão "Atualizar dados externos" busca o mês mais recente do Bolsa Família, a estimativa de população mais recente do IBGE e a localização de bairros ainda sem coordenadas.
+
+Os dados externos também podem ser regenerados pela linha de comando:
 
 ```bash
-uv run python src/preprocess/baixa_renda.py
+uv run python src/preprocess/vulnerabilidade_municipal.py
 ```
 
 ### Acesso online
 
-O dashboard ainda não foi publicado. O link da aplicação será acrescentado quando houver uma versão disponível.
+O dashboard ainda não foi publicado. O link será acrescentado aqui quando a versão online estiver disponível. Para publicar no [Streamlit Community Cloud](https://share.streamlit.io/), use o arquivo `app/streamlit_app.py` e escolha Python 3.13 em *Advanced settings*; as dependências vêm do `uv.lock`.
 
 ## Estrutura do repositório
 
 ```text
+app/
+  streamlit_app.py  # ponto de entrada do painel
+  painel.py         # abas de perfil e de distância, atratividade e permanência
+  presenca.py       # aba de vulnerabilidade e presença
+  sobre.py          # aba sobre o projeto, os dados e as limitações
+  filtros.py        # filtros da barra lateral
+  dados.py          # carga dos dados, com as planilhas enviadas na sessão
+  envio.py          # envio de planilhas do Pescar
+  atualizacao.py    # atualização dos dados externos
+  componentes.py    # elementos visuais compartilhados
+  assets/           # logo e ícone
 data/
-  metadata/       # metadados auxiliares para inspeção
-  processed/      # CSVs gerados pelos pipelines
-  raw/            # planilhas originais
+  metadata/         # metadados e cache de geocodificação
+  processed/        # CSVs gerados pelos pipelines
+  raw/              # planilhas originais, dados externos e envios (fora do git)
 docs/
-  images/         # imagens usadas na documentação
-  specifications/ # enunciado do projeto final
+  images/           # imagens usadas na documentação
+  specifications/   # enunciado do projeto final
 notebooks/
   01_analise_exploratoria_dados_brutos.ipynb
   02_preprocessamento.ipynb
   03_analise_exploratoria_dados_processados.ipynb
+  04_perguntas_negocio.ipynb
 src/
-  preprocess/     # transformação e integração das fontes
-  utils/          # caminhos compartilhados do projeto
-pyproject.toml    # dependências e configuração de ferramentas
-uv.lock           # versões resolvidas das dependências
+  analise/          # cálculos das perguntas: atratividade, permanência, vulnerabilidade
+  preprocess/       # transformação, integração, geocodificação, envios e dados externos
+  utils/            # caminhos compartilhados do projeto
+pyproject.toml      # dependências e configuração de ferramentas
+uv.lock             # versões resolvidas das dependências
 ```

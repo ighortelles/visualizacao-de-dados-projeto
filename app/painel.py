@@ -9,28 +9,34 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
-from componentes import marca_final
+from componentes import COR_UNIDADE, legenda_origem, marca_final
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from renda import renderizar_renda  # noqa: E402
+from dados import carregar_dados, carregar_permanencia  # noqa: E402
+from filtros import titulo_filtros_da_aba  # noqa: E402
+from presenca import renderizar_presenca  # noqa: E402
 
-from analise.atratividade import atratividade_por_unidade  # noqa: E402
-from preprocess import NAO_INFORMADO  # noqa: E402
-from utils.paths import (  # noqa: E402
-    CONTROLE_TURMA_PROCESSADO_PATH,
-    INSCRITOS_UNIFICADOS_PATH,
-    PROCESSED_DATA_DIR,
+from analise.atratividade import distribuicao_distancias  # noqa: E402
+from analise.permanencia import (  # noqa: E402
+    MESES,
+    SEM_MOTIVO,
+    filtrar_unidades,
+    motivos,
+    registros_por_mes,
 )
-
-DISTANCIAS_PATH = PROCESSED_DATA_DIR / "distancias_inscritos.csv"
+from analise.vulnerabilidade import estados_das_unidades  # noqa: E402
+from preprocess import NAO_INFORMADO  # noqa: E402
 
 # Cores fixas por entidade (paleta validada para daltonismo).
 CORES_ANO = {"2025": "#1f6fb5", "2026": "#d95f0a"}
+CORES_ANOS_NOVOS = ["#b3367f", "#3d8b37", "#8c6d1f", "#5b6bbf"]
 CORES_MODALIDADE = {"APRENDIZ": "#6250d6", "SOCIAL": "#1baf7a"}
 COR_NEUTRA = "#475569"
-COR_UNIDADE = "#E3312D"
+LINK_OPENSTREETMAP = "https://www.openstreetmap.org/copyright"
+LINK_NOMINATIM = "https://nominatim.org/"
 AUSENTES = {NAO_INFORMADO, "Não declarada"}
 
 VARIAVEIS_CATEGORICAS = {
@@ -53,18 +59,12 @@ METRICAS_UNIDADE = {
 }
 
 
-@st.cache_data
-def carregar_dados() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    inscritos = pd.read_csv(INSCRITOS_UNIFICADOS_PATH, low_memory=False)
-    inscritos["ano"] = inscritos["ano_inscricao"].astype(str)
-    distancias = pd.read_csv(DISTANCIAS_PATH, low_memory=False)
-    distancias["ano"] = distancias["ano_inscricao"].astype(str)
-    turmas = pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]  # 1ª linha é total
-    return inscritos, distancias, atratividade_por_unidade(distancias, turmas)
-
-
 def preenchido(serie: pd.Series) -> pd.Series:
     return serie.notna() & ~serie.isin(AUSENTES)
+
+
+def decimal(valor: float, casas: int = 1) -> str:
+    return "—" if pd.isna(valor) else f"{valor:,.{casas}f}".translate(str.maketrans(",.", ".,"))
 
 
 def mediana_formatada(serie: pd.Series, formato: str) -> str:
@@ -72,62 +72,8 @@ def mediana_formatada(serie: pd.Series, formato: str) -> str:
     return "—" if pd.isna(valor) else formato.format(valor).replace(",", ".")
 
 
-def renderizar_painel() -> None:
+def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
     inscritos, distancias, unidade_ano = carregar_dados()
-
-    # ---------------------------------------------------------------- Filtros
-    anos_disponiveis = sorted(inscritos["ano"].dropna().unique().tolist())
-
-
-    def limpar_filtros() -> None:
-        st.session_state["filtro_anos"] = []
-        st.session_state["filtro_unidades"] = []
-
-
-    if "filtro_anos" not in st.session_state:
-        st.session_state["filtro_anos"] = []
-
-    with st.container(border=True):
-        st.markdown("**Filtros gerais**")
-        col_ano, col_unidade, col_limpar = st.columns(
-            [1, 3, 1], vertical_alignment="bottom"
-        )
-        anos_selecionados = col_ano.multiselect(
-            "Ano", anos_disponiveis, key="filtro_anos",
-            placeholder="Todos os anos",
-            help="Sem seleção, inclui todos os anos disponíveis.",
-        )
-        anos = anos_selecionados or anos_disponiveis
-        unidades_disponiveis = sorted(
-            inscritos.loc[inscritos["ano"].isin(anos), "unidade"].dropna().unique().tolist()
-        )
-        if "filtro_unidades" not in st.session_state:
-            st.session_state["filtro_unidades"] = []
-        # Remove seleções que deixaram de existir no período antes de criar o widget.
-        selecionadas = st.session_state.get("filtro_unidades", [])
-        unidades_validas = [u for u in selecionadas if u in unidades_disponiveis]
-        if selecionadas != unidades_validas:
-            st.session_state["filtro_unidades"] = unidades_validas
-        unidades = col_unidade.multiselect(
-            "Unidades", unidades_disponiveis, key="filtro_unidades",
-            placeholder="Todas as unidades do período",
-            help="Sem seleção, inclui todas as unidades dos anos escolhidos. "
-            "Ao mudar os anos, seleções indisponíveis são removidas.",
-        )
-        col_limpar.button(
-            "Limpar filtros", on_click=limpar_filtros, width="stretch",
-            help="Restaura todos os anos e todas as unidades nos filtros gerais.",
-        )
-        todos_anos = not anos_selecionados or set(anos) == set(anos_disponiveis)
-        resumo_anos = "Todos os anos" if todos_anos else " e ".join(sorted(anos))
-        todas_unidades = not unidades or set(unidades) == set(unidades_disponiveis)
-        resumo_unidades = (
-            "Todas as unidades do período" if todas_unidades else ", ".join(unidades)
-        )
-        st.caption(f"Seleção atual: {resumo_anos} · {resumo_unidades}")
-        if selecionadas != unidades_validas:
-            st.caption("Unidades indisponíveis nos anos escolhidos foram removidas da seleção.")
-
 
     def filtrar(frame: pd.DataFrame) -> pd.DataFrame:
         filtro = frame["ano"].isin(anos)
@@ -136,6 +82,11 @@ def renderizar_painel() -> None:
         return frame[filtro]
 
 
+    novos = sorted(set(inscritos["ano"]) - set(CORES_ANO))
+    cores_ano = {
+        **CORES_ANO,
+        **{ano: CORES_ANOS_NOVOS[i % len(CORES_ANOS_NOVOS)] for i, ano in enumerate(novos)},
+    }
     ins = filtrar(inscritos)
     dist = filtrar(distancias)
     ua = filtrar(unidade_ano)
@@ -145,14 +96,16 @@ def renderizar_painel() -> None:
         return
 
     aba_perfil, aba_distancia, aba_renda = st.tabs(
-        ["Perfil dos inscritos", "Distância e atratividade", "Baixa renda e presença"]
+        ["Perfil dos inscritos", "Distância, atratividade e permanência",
+         "Vulnerabilidade e presença"],
+        key="aba", bind="query-params",
     )
 
     # ---------------------------------------------------------------- Pergunta 1
-    with aba_perfil:
+    def mostrar_perfil() -> None:
         st.subheader("Visão geral dos inscritos")
         st.caption(
-            "Os indicadores consideram os anos e as unidades selecionados nos filtros gerais."
+            "Os indicadores consideram os anos e as unidades selecionados na barra lateral."
         )
         k1, k2, k3, k4, k5 = st.columns(5)
         k1.metric("Inscritos", f"{len(ins):,}".replace(",", "."))
@@ -190,7 +143,7 @@ def renderizar_painel() -> None:
             )
             fig = px.bar(
                 dados, x="percentual", y=coluna, color="ano", barmode="group",
-                orientation="h", text="percentual", color_discrete_map=CORES_ANO,
+                orientation="h", text="percentual", color_discrete_map=cores_ano,
                 category_orders={coluna: ordem, "ano": sorted(anos)},
                 labels={"percentual": "% dos que responderam", coluna: "", "ano": "Ano"},
                 title=f"{rotulo} por ano",
@@ -222,7 +175,7 @@ def renderizar_painel() -> None:
         else:
             fig = px.box(
                 renda, x="ano", y="renda_familiar_per_capita", color="ano", points=False,
-                color_discrete_map=CORES_ANO, category_orders={"ano": sorted(anos)},
+                color_discrete_map=cores_ano, category_orders={"ano": sorted(anos)},
                 labels={"renda_familiar_per_capita": "Renda per capita (R$)", "ano": "Ano"},
                 title="Renda per capita por ano",
             )
@@ -296,7 +249,7 @@ def renderizar_painel() -> None:
             fig = px.bar(
                 dados_grafico, x=metrica, y="unidade", orientation="h", text=metrica,
                 color="ano" if por_ano else None, barmode="group",
-                color_discrete_map=CORES_ANO, color_discrete_sequence=[COR_NEUTRA],
+                color_discrete_map=cores_ano, color_discrete_sequence=[COR_NEUTRA],
                 category_orders={"unidade": ordem_unidades, "ano": sorted(anos)},
                 hover_data=list(dict.fromkeys(["inscritos", base_metrica])),
                 labels={**rotulos_tabela, metrica: metrica_rotulo, "unidade": ""},
@@ -343,9 +296,17 @@ def renderizar_painel() -> None:
         st.subheader(
             "Os candidatos vão mais longe por unidades mais concorridas ou com benefício?"
         )
-        modalidades = st.segmented_control(
+        legenda_origem(
+            "bairro e cidade informados na inscrição, endereço das unidades e vagas do "
+            "Controle de Turma",
+            "localização dos bairros e das unidades, obtida no "
+            f'<a href="{LINK_OPENSTREETMAP}" target="_blank">OpenStreetMap</a> e usada no '
+            "mapa e no cálculo da distância em linha reta",
+        )
+        titulo_filtros_da_aba()
+        modalidades = st.sidebar.segmented_control(
             "Modalidade", list(CORES_MODALIDADE), default=list(CORES_MODALIDADE),
-            selection_mode="multi",
+            selection_mode="multi", key="filtro_modalidade", persist_state="page",
             help="APRENDIZ: contrato remunerado. SOCIAL: sem remuneração.",
         )
         ua_mod = ua[ua["modalidade"].isin(modalidades or [])]
@@ -357,18 +318,18 @@ def renderizar_painel() -> None:
             return
 
         k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Distância mediana", f"{pontos['distancia_unidade_km'].median():.1f} km")
+        k1.metric("Distância mediana", f"{decimal(pontos['distancia_unidade_km'].median())} km")
         k2.metric("Moram a mais de 10 km", f"{(pontos['distancia_unidade_km'] > 10).mean():.0%}")
-        k3.metric("Candidatos por vaga (mediana)", f"{ua_mod['candidatos_por_vaga'].median():.1f}")
+        k3.metric("Candidatos por vaga (mediana)", decimal(ua_mod["candidatos_por_vaga"].median()))
         correlacao = (
             ua_mod["candidatos_por_vaga"].corr(ua_mod["distancia_mediana_km"], method="spearman")
             if len(ua_mod) >= 5 else float("nan")
         )
         k4.metric(
             "Correlação concorrência × distância",
-            "—" if pd.isna(correlacao) else f"{correlacao:.2f}",
+            decimal(correlacao, 2),
             help="Spearman entre candidatos/vaga e distância mediana (mínimo de 5 unidades-ano). "
-            "0 = sem relação, 1 = relação perfeita.",
+            "0 = sem relação, 1 = relação perfeita. Correlação não indica causa.",
         )
 
         col_mapa, col_disp = st.columns(2)
@@ -417,29 +378,70 @@ def renderizar_painel() -> None:
                 title="Concorrência × distância (cada ponto = unidade em um ano)",
             )
             fig.update_traces(marker={"line": {"width": 2, "color": "white"}})
-            fig.update_layout(legend={"orientation": "h", "y": -0.15})
+            fig.update_layout(legend={"orientation": "h", "y": -0.15}, separators=",.")
             st.plotly_chart(fig, width="stretch")
+            st.caption(
+                "Tamanho = inscritos. A correlação ao lado resume a relação entre os eixos e "
+                "não indica causa."
+            )
 
-        col_hist, col_box = st.columns(2)
-        with col_hist:
-            fig = px.histogram(
-                pontos[pontos["distancia_unidade_km"] <= 50], x="distancia_unidade_km", nbins=50,
-                color_discrete_sequence=[COR_NEUTRA],
-                labels={"distancia_unidade_km": "Distância até a unidade (km)"},
-                title="Distância casa → unidade (até 50 km)",
-            )
-            fig.update_layout(yaxis_title="Candidatos", bargap=0.05)
-            st.plotly_chart(fig, width="stretch")
-        with col_box:
-            fig = px.box(
-                pontos, x="modalidade", y="distancia_unidade_km", color="modalidade",
-                points=False, color_discrete_map=CORES_MODALIDADE,
-                labels={"distancia_unidade_km": "Distância (km)", "modalidade": "Modalidade"},
-                title="Distância por modalidade (eixo limitado a 40 km)",
-            )
-            fig.update_yaxes(range=[0, 40])
-            fig.update_layout(showlegend=False)
-            st.plotly_chart(fig, width="stretch")
+        st.markdown("#### Quão longe moram os candidatos de cada unidade?")
+        fig = px.box(
+            pontos, x="distancia_unidade_km", y="modalidade", color="modalidade",
+            orientation="h", points="outliers", color_discrete_map=CORES_MODALIDADE,
+            category_orders={"modalidade": list(CORES_MODALIDADE)},
+            labels={"distancia_unidade_km": "Distância até a unidade (km)", "modalidade": ""},
+            height=260, title="Distância por modalidade, todas as unidades",
+        )
+        fig.update_traces(marker={"opacity": 0}, hoveron="boxes")
+        fig.update_xaxes(range=[0, 40])
+        fig.update_layout(showlegend=False, separators=",.")
+        st.plotly_chart(fig, width="stretch")
+
+        distribuicao = distribuicao_distancias(pontos)
+        medianas = distribuicao.drop_duplicates("unidade").sort_values(
+            "mediana_km", ascending=False
+        )
+        rotulos_painel = {
+            unidade: f"{unidade} · {decimal(mediana)} km"
+            for unidade, mediana in zip(medianas["unidade"], medianas["mediana_km"], strict=True)
+        }
+        distribuicao["painel"] = distribuicao["unidade"].map(rotulos_painel)
+        colunas = 5
+        linhas = -(-len(rotulos_painel) // colunas)
+        fig = px.bar(
+            distribuicao, x="centro_km", y="pct", color="modalidade",
+            facet_col="painel", facet_col_wrap=colunas, facet_row_spacing=0.35 / max(linhas, 1),
+            category_orders={"painel": list(rotulos_painel.values()),
+                             "modalidade": list(CORES_MODALIDADE)},
+            color_discrete_map=CORES_MODALIDADE,
+            hover_data={"inicio_km": True, "candidatos": True, "pct": ":.1f",
+                        "centro_km": False, "painel": False},
+            labels={"centro_km": "km", "pct": "% dos candidatos", "modalidade": "Modalidade",
+                    "inicio_km": "A partir de (km)", "candidatos": "Candidatos"},
+            height=160 + 175 * linhas,
+            title="Distância casa → unidade, uma unidade por painel",
+            subtitle="Unidades da que atrai de mais longe para a que atrai de mais perto; "
+            "o número no título é a distância mediana. Barras de 2 em 2 km, até 40 km",
+        )
+        fig.for_each_annotation(lambda anotacao: anotacao.update(
+            text=anotacao.text.split("=", 1)[-1], font={"size": 11},
+        ))
+        fig.update_traces(marker_line_width=0)
+        fig.update_xaxes(range=[0, 40], dtick=10, title="")
+        topo = distribuicao.groupby(["unidade", "centro_km"])["pct"].sum().max()
+        fig.update_yaxes(title="", ticksuffix="%", range=[0, topo * 1.08])
+        fig.update_layout(
+            bargap=0.05, separators=",.",
+            legend={"orientation": "h", "yanchor": "top", "y": -0.3 / linhas, "x": 0},
+        )
+        st.plotly_chart(fig, width="stretch")
+        alem = (pontos["distancia_unidade_km"] >= 40).sum()
+        st.caption(
+            "Cada painel mostra que parte dos candidatos da unidade mora em cada faixa de "
+            "distância; os eixos são iguais em todos os painéis para permitir comparar. "
+            f"{alem} candidatos moram a 40 km ou mais e ficam fora das barras."
+        )
 
         with st.expander("Ver tabela por unidade e ano"):
             st.dataframe(
@@ -448,14 +450,96 @@ def renderizar_painel() -> None:
             )
         st.caption(
             "Distância em linha reta entre o centro do bairro do candidato e o endereço da unidade "
-            "(OpenStreetMap/Nominatim). Yara, Hub e Instituto Horizonte usam o centro da cidade. "
+            f"([OpenStreetMap]({LINK_OPENSTREETMAP}), via [Nominatim]({LINK_NOMINATIM})). "
+            "Yara, Hub e Instituto Horizonte usam o centro da cidade. "
             "O endereço da Sulgás (Canoas) diverge do município da turma (Porto Alegre)."
         )
 
-    with aba_distancia:
-        mostrar_distancia()
-        marca_final()
+    def mostrar_permanencia() -> None:
+        st.divider()
+        st.markdown(
+            "#### Permanência nas turmas: quando ocorrem as desistências e os desligamentos?"
+        )
+        st.caption(
+            "Informação complementar à pergunta da aba: além de atrair candidatos, as turmas "
+            "mantêm os jovens até o fim? Fonte: Registro DD da Fundação."
+        )
+        registros = carregar_permanencia()
+        do_periodo = registros[registros["ano"].astype(str).isin(anos)]
+        recorte = do_periodo[do_periodo["uf"].isin(estados_das_unidades(ins))]
+        if unidades:
+            recorte = filtrar_unidades(recorte, unidades)
+        if recorte.empty:
+            st.info("Nenhum registro de desistência ou desligamento para esses filtros.")
+            return
 
-    with aba_renda:
-        renderizar_renda(ins, anos)
-        marca_final()
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Registros", len(recorte))
+        k2.metric("Desistências", int((recorte["desistencia"] > 0).sum()))
+        k3.metric("Desligamentos", int((recorte["desligado"] > 0).sum()))
+        k4.metric(
+            "Motivo informado", f"{recorte['motivo'].notna().mean():.0%}",
+            help="Parte dos registros que traz o motivo da saída.",
+        )
+
+        grade = registros_por_mes(recorte, do_periodo)
+        tabela = grade.pivot(index="ano", columns="mes_numero", values="registros")
+        valores = tabela.astype("float").to_numpy()
+        textos = [["" if pd.isna(valor) else f"{int(valor)}" for valor in linha] for linha in valores]
+        primeiro = do_periodo.sort_values(["ano", "mes_numero"]).iloc[0]
+        ultimo = do_periodo.sort_values(["ano", "mes_numero"]).iloc[-1]
+        periodo = (
+            f"{MESES[int(primeiro['mes_numero']) - 1][:3].lower()}/{primeiro['ano']} a "
+            f"{MESES[int(ultimo['mes_numero']) - 1][:3].lower()}/{ultimo['ano']}"
+        )
+        col_calendario, col_motivos = st.columns([3, 2])
+        with col_calendario:
+            fig = go.Figure(go.Heatmap(
+                z=valores, x=[mes[:3].lower() for mes in MESES],
+                y=[str(ano) for ano in tabela.index], text=textos, texttemplate="%{text}",
+                colorscale=[[0, "#e8f1fc"], [1, "#104281"]], zmin=0, xgap=3, ygap=3,
+                colorbar={"title": {"text": "Registros"}, "thickness": 12},
+                hovertemplate="%{x}/%{y}: %{z} registros<extra></extra>",
+            ))
+            fig.update_yaxes(autorange="reversed", type="category")
+            fig.update_layout(
+                height=160 + 70 * len(tabela), separators=",.",
+                title={"text": "Registros por mês",
+                       "subtitle": {"text": f"Em branco: meses fora do período do arquivo ({periodo})"}},
+                plot_bgcolor="white",
+            )
+            st.plotly_chart(fig, width="stretch")
+        with col_motivos:
+            por_motivo = motivos(recorte)
+            fig = px.bar(
+                por_motivo, x="registros", y="motivo", orientation="h", text="registros",
+                color=por_motivo["motivo"].eq(SEM_MOTIVO).map({True: "sem", False: "com"}),
+                color_discrete_map={"com": COR_NEUTRA, "sem": "#b4b8bf"},
+                category_orders={"motivo": por_motivo["motivo"].tolist()},
+                labels={"registros": "Registros", "motivo": ""},
+                height=160 + 70 * len(tabela) + 60, title="Motivos registrados",
+            )
+            fig.update_traces(textposition="outside", cliponaxis=False, marker_cornerradius=4)
+            fig.update_layout(showlegend=False, bargap=0.3, margin={"r": 40})
+            st.plotly_chart(fig, width="stretch")
+        sem_estado = int(do_periodo["uf"].isna().sum())
+        sem_modalidade = registros["modalidade"].isna().mean()
+        st.caption(
+            "Contagem de registros, não taxa: o arquivo não informa quantos jovens estavam "
+            "matriculados em cada mês. O estado da unidade vem do Controle de Turma; "
+            f"{sem_estado} registros de unidades sem estado identificado ficam fora. O filtro de "
+            f"modalidade não vale aqui, porque {sem_modalidade:.0%} dos registros não a informam."
+        )
+
+    if aba_perfil.open:
+        with aba_perfil:
+            mostrar_perfil()
+    if aba_distancia.open:
+        with aba_distancia:
+            mostrar_distancia()
+            mostrar_permanencia()
+            marca_final()
+    if aba_renda.open:
+        with aba_renda:
+            renderizar_presenca(ins, anos)
+            marca_final()

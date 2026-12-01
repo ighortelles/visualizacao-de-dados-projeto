@@ -33,11 +33,13 @@ def renderizar_sobre() -> None:
 
     - **Perfil dos inscritos:** características sociais, demográficas, escolares e profissionais,
       com comparação entre 2025 e 2026 e entre unidades.
-    - **Distância e atratividade:** distribuição territorial dos candidatos e relação entre a
-      distância até as unidades, a concorrência por vagas e a modalidade de formação.
+    - **Distância, atratividade e permanência:** distribuição territorial dos candidatos, relação
+      entre a distância até as unidades, a concorrência por vagas e a modalidade de formação e,
+      como complemento, os meses e motivos de desistências e desligamentos nas turmas.
 
-    - **Baixa renda e presença:** oferta de vagas em municípios com maior concentração de famílias
-      beneficiárias do Bolsa Família e relação com a renda declarada pelos candidatos.
+    - **Vulnerabilidade e presença:** oferta de vagas em municípios com maior concentração de famílias
+      em situação de vulnerabilidade, medida pelo Bolsa Família, e relação com a renda declarada
+      pelos candidatos.
     """
     )
     divisor_centralizado()
@@ -56,12 +58,26 @@ def renderizar_sobre() -> None:
     **Endereços das unidades e geolocalização:** dados de localização das unidades e dos bairros dos
     candidatos, usados para estimar distâncias. A geocodificação utiliza OpenStreetMap/Nominatim.
 
-    **Baixa renda por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
-    Transparência, combinadas com os domicílios ocupados do Censo 2022 do IBGE. O mês de referência
-    do Bolsa Família é informado na aba de baixa renda e presença.
+    **Vulnerabilidade por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
+    Transparência, combinadas com a estimativa de população mais recente do IBGE, calculada a
+    partir do Censo 2022. O mês de referência
+    do Bolsa Família é informado na aba de vulnerabilidade e presença.
 
-    **Registro de desistências e desligamentos (NIGE):** fonte explorada na preparação do projeto,
-    mas não apresentada nas análises atuais deste painel.
+    **Atualização dos dados externos:** o botão "Atualizar dados externos", na barra lateral,
+    busca o mês mais recente do Bolsa Família, a estimativa de população mais recente do IBGE e
+    as coordenadas de bairros
+    ainda sem localização. Se uma fonte estiver fora do ar, os dados anteriores são mantidos e o
+    painel avisa qual fonte falhou.
+
+    **Envio de planilhas do Pescar:** na barra lateral, é possível enviar planilhas de inscritos
+    (uma por unidade e ano, com o nome "<Unidade> <Ano>.xlsx"), o arquivo NIGE ou a planilha de
+    endereços das unidades. O painel reconhece o tipo de cada arquivo, arquiva o original como veio
+    e aplica o mesmo tratamento da base. Inscritos de uma unidade e ano já existentes substituem os
+    anteriores. A versão tratada vale só para a sessão de quem enviou.
+
+    **Registro de desistências e desligamentos (NIGE):** registros mensais de desistências e
+    desligamentos nas turmas, com o motivo quando informado. Aparecem na seção de permanência da
+    aba de distância, como contagem, porque o arquivo não informa o total de jovens matriculados.
     """
     )
     divisor_centralizado()
@@ -87,9 +103,10 @@ def renderizar_sobre() -> None:
     st.header("Como interpretar o painel")
     st.markdown(
         """
-    - **Filtros gerais:** os anos e as unidades escolhidos delimitam as análises. Deixar a seleção
-      de anos vazia inclui todos os anos disponíveis; deixar a seleção de unidades vazia inclui
-      todas as unidades disponíveis no período.
+    - **Barra lateral de filtros:** fica fixa à esquerda e pode ser recolhida. Os filtros gerais
+      (anos e unidades) delimitam todas as análises; deixar a seleção de anos vazia inclui todos os
+      anos disponíveis, e deixar a de unidades vazia inclui todas as unidades do período. Abaixo
+      deles aparecem os filtros da aba aberta, como a modalidade.
     - **Respostas válidas:** os percentuais de características consideram quem respondeu ao campo.
       A cobertura pode variar entre características, unidades e anos.
     - **Mediana:** representa o valor central das respostas válidas ordenadas e é utilizada nos
@@ -98,8 +115,9 @@ def renderizar_sobre() -> None:
       a comparação anual apresenta os resultados de cada ano separadamente.
     - **Candidatos por vaga:** relaciona as inscrições às vagas registradas para a unidade e o ano.
       Esse indicador descreve a concorrência, sem representar uma taxa de matrícula.
-    - **Baixa renda e presença:** os anos filtram a oferta de vagas; os anos e as unidades filtram
-      os candidatos. O seletor de estados dessa aba afeta apenas a análise de presença municipal.
+    - **Vulnerabilidade e presença:** os anos filtram a oferta de vagas; os anos e as unidades filtram
+      os candidatos. As cidades e vagas analisadas seguem os estados das unidades presentes nas
+      planilhas de inscritos; outros estados entram quando houver planilhas de unidades deles.
     - **Modalidades:** Aprendiz corresponde à formação com contrato remunerado; Social, à formação
       sem remuneração.
 
@@ -112,30 +130,86 @@ def renderizar_sobre() -> None:
     st.header("Limitações e cuidados de interpretação")
     st.markdown(
         """
-    Os registros representam **inscrições de candidatos**, sem vínculo que permita acompanhar sua
-    matrícula ou conclusão. Como a deduplicação considera unidade e ano, uma pessoa pode aparecer
-    em mais de uma unidade ou período; os totais não representam necessariamente pessoas únicas.
+    **Dados do Pescar**
 
-    O preenchimento das planilhas varia entre unidades e períodos. Diferenças no perfil observado
-    podem refletir também mudanças na cobertura das respostas. Comparações com poucas respostas
-    devem ser interpretadas considerando o tamanho de sua base.
+    - Os registros são **inscrições**, não matrículas: não há vínculo que permita acompanhar a
+      matrícula ou a conclusão de cada candidato.
+    - Duplicidades são removidas pela combinação de unidade, ano e código do candidato, mantendo a
+      primeira ocorrência. Quem se inscreveu em mais de uma unidade ou ano aparece mais de uma vez; os
+      totais não representam necessariamente pessoas únicas.
+    - O preenchimento das planilhas varia entre unidades e anos. Diferenças no perfil podem refletir
+      também mudanças na cobertura das respostas, e comparações com poucas respostas pedem cautela.
+    - 90 candidatos (0,7% dos que informaram o estado) aparecem com estado diferente do da unidade,
+      quase sempre por erro de preenchimento: "Porto Alegre do Norte (MT)", por exemplo, aparece 29
+      vezes. Os dados foram mantidos como vieram.
 
-    As distâncias são estimativas **em linha reta entre o centro do bairro e a unidade**. Não
-    representam percurso por ruas, tempo de viagem ou condições de transporte. A análise utiliza
-    candidatos com localização identificada no nível de bairro. Algumas unidades usam o centro da
-    cidade como referência; há também uma divergência conhecida entre o endereço da Sulgás em
-    Canoas e o município da turma, Porto Alegre.
+    **Recorte por estado**
 
-    Na análise municipal, a concentração representa famílias beneficiárias do Bolsa Família por
-    100 domicílios do Censo 2022. As fontes têm períodos e unidades de contagem diferentes; o
-    indicador pode superar 100 e não representa a proporção de pessoas em situação de pobreza.
-    A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos.
-    A comparação de renda municipal inclui localidades com pelo menos 30 candidatos com renda
-    informada e não estabelece equivalência entre essas duas medidas.
+    - Os estados analisados são os das unidades presentes nas planilhas de inscritos; hoje, só o RS.
+      O Controle de Turma registra vagas em outros 10 estados (1.361 das 2.736 vagas de 2025 e 2026),
+      que ficam fora da análise de vulnerabilidade até que sejam enviadas planilhas de inscritos
+      dessas unidades.
 
-    Os resultados são descritivos. Uma associação entre distância, concorrência e modalidade não
-    demonstra que os candidatos escolhem uma unidade por sua remuneração ou aceitam deslocamentos
-    maiores por esse motivo.
+    **Distância**
+
+    - As distâncias são **em linha reta entre o centro do bairro do candidato e a unidade**. Não
+      representam percurso por ruas, tempo de viagem ou condições de transporte.
+    - A localização vem do OpenStreetMap, e a análise usa só candidatos com bairro localizado. Yara,
+      Hub e Instituto Horizonte usam o centro da cidade como referência, e o endereço da Sulgás, em
+      Canoas, diverge do município da turma, Porto Alegre.
+
+    **Permanência (Registro DD)**
+
+    - A seção mostra **contagens, não taxas**: o arquivo não informa quantos jovens estavam
+      matriculados em cada turma.
+    - O arquivo cobre de junho de 2025 a setembro de 2026. O motivo da saída foi informado em 0% dos
+      registros de 2025 e em 98% dos de 2026, e 40% dos registros não informam a modalidade.
+    - 22 dos 203 registros são de unidades cujo estado não foi identificado no Controle de Turma e
+      ficam fora do recorte.
+
+    **Vulnerabilidade: Bolsa Família no lugar do CadÚnico**
+
+    - **Intenção original:** medir a vulnerabilidade de cada cidade pelas famílias do CadÚnico com
+      até ½ salário mínimo por pessoa, a mesma régua usada para os candidatos, pela API MiSocial do
+      Ministério do Desenvolvimento e Assistência Social.
+    - **O que aconteceu:** a API está fora do ar desde 21/10/2026, em manutenção de segurança do
+      ministério, assim como o CECAD e o VIS DATA; em 01/12/2026 seguia indisponível. Por isso o
+      painel usa as famílias beneficiárias do Bolsa Família.
+    - **Impacto no formato dos dados:** o Bolsa Família é um arquivo mensal de pagamentos, com uma
+      linha por família e cerca de 330 MB. Ele não traz o código IBGE do município, então a junção com
+      a população é feita por nome e UF, e 32 municípios ficam sem correspondência. O arquivo conta
+      famílias, sem número de pessoas nem renda.
+    - **Impacto na lógica do negócio:** o Bolsa Família cobre só as famílias com até R$ 218 por pessoa
+      que recebem o benefício. Ficam de fora as famílias entre R$ 218 e ½ salário mínimo e as que têm
+      direito, mas não recebem. Por isso o indicador subestima a vulnerabilidade, e diferenças entre
+      cidades podem refletir também a cobertura do programa. Além disso, os candidatos são medidos
+      por ½ salário mínimo e as cidades pelo Bolsa Família: são réguas diferentes, e a comparação
+      indica tendência, não equivalência.
+    - **Evidência:** nos 144 municípios do Pará com cópia da resposta da API de 09/2026 no Internet
+      Archive, as contagens das duas fontes tiveram correlação de 0,99. As cidades se ordenam de forma
+      parecida, embora os totais sejam diferentes.
+
+    **Indicador municipal**
+
+    - O indicador é o número de famílias no Bolsa Família a cada 100 habitantes, com a estimativa de
+      população do IBGE. A estimativa é uma projeção feita a partir do Censo 2022, menos precisa em
+      cidades pequenas.
+    - Famílias e pessoas são unidades diferentes: o indicador não representa a proporção de pessoas
+      em situação de vulnerabilidade.
+    - A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos. A
+      comparação por cidade inclui só as cidades com 30 ou mais candidatos com renda informada.
+
+    **Publicação e planilhas enviadas**
+
+    - Na versão online, os dados atualizados pelo botão e as planilhas enviadas ficam no servidor só
+      até ele reiniciar; depois, volta a valer a base do repositório.
+    - As planilhas enviadas valem só na sessão de quem enviou.
+
+    **Interpretação**
+
+    - Os resultados são descritivos. Uma associação entre distância, concorrência e modalidade não
+      demonstra que os candidatos escolhem uma unidade pela remuneração ou aceitam deslocamentos
+      maiores por esse motivo.
     """
     )
     divisor_centralizado()

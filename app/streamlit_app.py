@@ -7,9 +7,15 @@ Execute na raiz do repositório:
 from pathlib import Path
 
 import streamlit as st
-from componentes import marca_final
+from atualizacao import renderizar_atualizacao
+from componentes import em_lista, marca_final, nome_recorte
+from dados import carregar_dados
+from envio import aviso_de_envio, renderizar_envio
+from filtros import renderizar_filtros
 from painel import renderizar_painel
 from sobre import renderizar_sobre
+
+from analise.vulnerabilidade import estados_das_unidades
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR / "assets"
@@ -18,6 +24,7 @@ st.set_page_config(
     page_title="Projeto Pescar | Dashboard",
     page_icon=str(ASSETS_DIR / "icone_pescar.png"),
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 st.html(
@@ -33,6 +40,12 @@ st.html(
     [data-testid="stHeader"] {
         background-color: var(--secondary-background-color, #f1f5f9);
     }
+    [data-testid="stMetricDelta"] {
+        background: none;
+        padding: 0;
+        color: var(--text-color, #0b0b0b);
+        opacity: 0.6;
+    }
     .st-key-cabecalho {
         background-color: var(--secondary-background-color, #f1f5f9);
         box-shadow: 0 0 0 100vmax var(--secondary-background-color, #f1f5f9);
@@ -44,19 +57,26 @@ st.html(
     </style>
     """
 )
+inscritos = carregar_dados()[0]
+anos, unidades = renderizar_filtros(inscritos)
+anos_disponiveis = sorted(inscritos["ano"].dropna().unique())
 with st.container(key="cabecalho"):
     st.image(str(ASSETS_DIR / "logo_pescar_horizontal.png"), width=220)
     st.title("Projeto Pescar - Painel de Inscrições")
     st.caption(
-        "Inscrições de 2025 e 2026 em 29 unidades do RS · Fontes: planilhas de inscritos, "
-        "Controle de Turma (NIGE) e endereços das unidades"
+        f"Inscrições de {em_lista(anos_disponiveis)} em {inscritos['unidade'].nunique()} "
+        f"unidades ({nome_recorte(estados_das_unidades(inscritos))}) · Fontes: planilhas de "
+        "inscritos, Controle de Turma (NIGE) e endereços das unidades"
     )
 
+aviso_de_envio()
 aba_painel, aba_sobre = st.tabs(
     ["Painel de inscrições", "Sobre o projeto e os dados"]
 )
 with aba_painel:
-    renderizar_painel()
+    renderizar_painel(anos, unidades)
 with aba_sobre:
     renderizar_sobre()
     marca_final()
+renderizar_envio()
+renderizar_atualizacao()

@@ -54,3 +54,31 @@ def atratividade_por_unidade(
     resultado = pd.DataFrame(linhas)
     resultado["candidatos_por_vaga"] = resultado["inscritos"] / resultado["vagas"]
     return resultado
+
+
+def distribuicao_distancias(
+    pontos: pd.DataFrame, largura_km: float = 2, limite_km: float = 40
+) -> pd.DataFrame:
+    """Percentual de candidatos de cada unidade por faixa de distância.
+
+    ``pontos`` traz um candidato por linha, com ``unidade``, ``modalidade`` e
+    ``distancia_unidade_km``. O percentual usa o total de candidatos da unidade,
+    inclusive os que moram além de ``limite_km``, que ficam fora das faixas.
+    """
+    totais = pontos.groupby("unidade").agg(
+        total=("distancia_unidade_km", "size"),
+        mediana_km=("distancia_unidade_km", "median"),
+    )
+    dentro = pontos[pontos["distancia_unidade_km"] < limite_km]
+    faixa = (dentro["distancia_unidade_km"] // largura_km) * largura_km
+    contagem = (
+        dentro.assign(inicio_km=faixa)
+        .groupby(["unidade", "modalidade", "inicio_km"])
+        .size()
+        .rename("candidatos")
+        .reset_index()
+        .join(totais, on="unidade")
+    )
+    contagem["pct"] = contagem["candidatos"] / contagem["total"] * 100
+    contagem["centro_km"] = contagem["inicio_km"] + largura_km / 2
+    return contagem

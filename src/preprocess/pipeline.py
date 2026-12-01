@@ -46,7 +46,9 @@ def drop_columns(
 
 
 def save_processed_data(frame: pd.DataFrame, output_path: Path | str) -> None:
-    """Salva um DataFrame processado como CSV UTF-8."""
+    """Salva um DataFrame processado como CSV UTF-8, sem deixar arquivo pela metade."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(output_path, index=False, encoding="utf-8")
+    temporary = output_path.with_suffix(".tmp")
+    frame.to_csv(temporary, index=False, encoding="utf-8")
+    temporary.replace(output_path)
