@@ -33,8 +33,9 @@ def renderizar_sobre() -> None:
 
     - **Perfil dos inscritos:** características sociais, demográficas, escolares e profissionais,
       com comparação entre 2025 e 2026 e entre unidades.
-    - **Distância e atratividade:** distribuição territorial dos candidatos e relação entre a
-      distância até as unidades, a concorrência por vagas e a modalidade de formação.
+    - **Distância, atratividade e permanência:** distribuição territorial dos candidatos, relação
+      entre a distância até as unidades, a concorrência por vagas e a modalidade de formação e,
+      como complemento, os meses e motivos de desistências e desligamentos nas turmas.
 
     - **Vulnerabilidade e presença:** oferta de vagas em municípios com maior concentração de famílias
       em situação de vulnerabilidade, medida pelo Bolsa Família, e relação com a renda declarada
@@ -61,8 +62,9 @@ def renderizar_sobre() -> None:
     Transparência, combinadas com a população do Censo 2022 do IBGE. O mês de referência
     do Bolsa Família é informado na aba de vulnerabilidade e presença.
 
-    **Registro de desistências e desligamentos (NIGE):** fonte explorada na preparação do projeto,
-    mas não apresentada nas análises atuais deste painel.
+    **Registro de desistências e desligamentos (NIGE):** registros mensais de desistências e
+    desligamentos nas turmas, com o motivo quando informado. Aparecem na seção de permanência da
+    aba de distância, como contagem, porque o arquivo não informa o total de jovens matriculados.
     """
     )
     divisor_centralizado()

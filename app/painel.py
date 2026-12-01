@@ -9,16 +9,25 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 from componentes import marca_final
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from dados import carregar_dados  # noqa: E402
+from dados import carregar_dados, carregar_permanencia  # noqa: E402
 from filtros import titulo_filtros_da_aba  # noqa: E402
 from presenca import renderizar_presenca  # noqa: E402
 
 from analise.atratividade import distribuicao_distancias  # noqa: E402
+from analise.permanencia import (  # noqa: E402
+    MESES,
+    SEM_MOTIVO,
+    filtrar_unidades,
+    motivos,
+    registros_por_mes,
+)
+from analise.vulnerabilidade import estados_das_unidades  # noqa: E402
 from preprocess import NAO_INFORMADO  # noqa: E402
 
 # Cores fixas por entidade (paleta validada para daltonismo).
@@ -80,7 +89,8 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
         return
 
     aba_perfil, aba_distancia, aba_renda = st.tabs(
-        ["Perfil dos inscritos", "Distância e atratividade", "Vulnerabilidade e presença"],
+        ["Perfil dos inscritos", "Distância, atratividade e permanência",
+         "Vulnerabilidade e presença"],
         key="aba", bind="query-params",
     )
 
@@ -430,12 +440,89 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
             "O endereço da Sulgás (Canoas) diverge do município da turma (Porto Alegre)."
         )
 
+    def mostrar_permanencia() -> None:
+        st.divider()
+        st.markdown(
+            "#### Permanência nas turmas: quando ocorrem as desistências e os desligamentos?"
+        )
+        st.caption(
+            "Informação complementar à pergunta da aba: além de atrair candidatos, as turmas "
+            "mantêm os jovens até o fim? Fonte: Registro DD da Fundação."
+        )
+        registros = carregar_permanencia()
+        do_periodo = registros[registros["ano"].astype(str).isin(anos)]
+        recorte = do_periodo[do_periodo["uf"].isin(estados_das_unidades(ins))]
+        if unidades:
+            recorte = filtrar_unidades(recorte, unidades)
+        if recorte.empty:
+            st.info("Nenhum registro de desistência ou desligamento para esses filtros.")
+            return
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Registros", len(recorte))
+        k2.metric("Desistências", int((recorte["desistencia"] > 0).sum()))
+        k3.metric("Desligamentos", int((recorte["desligado"] > 0).sum()))
+        k4.metric(
+            "Motivo informado", f"{recorte['motivo'].notna().mean():.0%}",
+            help="Parte dos registros que traz o motivo da saída.",
+        )
+
+        grade = registros_por_mes(recorte, do_periodo)
+        tabela = grade.pivot(index="ano", columns="mes_numero", values="registros")
+        valores = tabela.astype("float").to_numpy()
+        textos = [["" if pd.isna(valor) else f"{int(valor)}" for valor in linha] for linha in valores]
+        primeiro = do_periodo.sort_values(["ano", "mes_numero"]).iloc[0]
+        ultimo = do_periodo.sort_values(["ano", "mes_numero"]).iloc[-1]
+        periodo = (
+            f"{MESES[int(primeiro['mes_numero']) - 1][:3].lower()}/{primeiro['ano']} a "
+            f"{MESES[int(ultimo['mes_numero']) - 1][:3].lower()}/{ultimo['ano']}"
+        )
+        col_calendario, col_motivos = st.columns([3, 2])
+        with col_calendario:
+            fig = go.Figure(go.Heatmap(
+                z=valores, x=[mes[:3].lower() for mes in MESES],
+                y=[str(ano) for ano in tabela.index], text=textos, texttemplate="%{text}",
+                colorscale=[[0, "#e8f1fc"], [1, "#104281"]], zmin=0, xgap=3, ygap=3,
+                colorbar={"title": {"text": "Registros"}, "thickness": 12},
+                hovertemplate="%{x}/%{y}: %{z} registros<extra></extra>",
+            ))
+            fig.update_yaxes(autorange="reversed", type="category")
+            fig.update_layout(
+                height=160 + 70 * len(tabela), separators=",.",
+                title={"text": "Registros por mês",
+                       "subtitle": {"text": f"Em branco: meses fora do período do arquivo ({periodo})"}},
+                plot_bgcolor="white",
+            )
+            st.plotly_chart(fig, width="stretch")
+        with col_motivos:
+            por_motivo = motivos(recorte)
+            fig = px.bar(
+                por_motivo, x="registros", y="motivo", orientation="h", text="registros",
+                color=por_motivo["motivo"].eq(SEM_MOTIVO).map({True: "sem", False: "com"}),
+                color_discrete_map={"com": COR_NEUTRA, "sem": "#b4b8bf"},
+                category_orders={"motivo": por_motivo["motivo"].tolist()},
+                labels={"registros": "Registros", "motivo": ""},
+                height=160 + 70 * len(tabela) + 60, title="Motivos registrados",
+            )
+            fig.update_traces(textposition="outside", cliponaxis=False, marker_cornerradius=4)
+            fig.update_layout(showlegend=False, bargap=0.3, margin={"r": 40})
+            st.plotly_chart(fig, width="stretch")
+        sem_estado = int(do_periodo["uf"].isna().sum())
+        sem_modalidade = registros["modalidade"].isna().mean()
+        st.caption(
+            "Contagem de registros, não taxa: o arquivo não informa quantos jovens estavam "
+            "matriculados em cada mês. O estado da unidade vem do Controle de Turma; "
+            f"{sem_estado} registros de unidades sem estado identificado ficam fora. O filtro de "
+            f"modalidade não vale aqui, porque {sem_modalidade:.0%} dos registros não a informam."
+        )
+
     if aba_perfil.open:
         with aba_perfil:
             mostrar_perfil()
     if aba_distancia.open:
         with aba_distancia:
             mostrar_distancia()
+            mostrar_permanencia()
             marca_final()
     if aba_renda.open:
         with aba_renda:
