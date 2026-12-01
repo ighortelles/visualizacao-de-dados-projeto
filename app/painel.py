@@ -18,6 +18,7 @@ from dados import carregar_dados  # noqa: E402
 from filtros import titulo_filtros_da_aba  # noqa: E402
 from presenca import renderizar_presenca  # noqa: E402
 
+from analise.atratividade import distribuicao_distancias  # noqa: E402
 from preprocess import NAO_INFORMADO  # noqa: E402
 
 # Cores fixas por entidade (paleta validada para daltonismo).
@@ -49,6 +50,10 @@ METRICAS_UNIDADE = {
 
 def preenchido(serie: pd.Series) -> pd.Series:
     return serie.notna() & ~serie.isin(AUSENTES)
+
+
+def decimal(valor: float, casas: int = 1) -> str:
+    return "—" if pd.isna(valor) else f"{valor:,.{casas}f}".translate(str.maketrans(",.", ".,"))
 
 
 def mediana_formatada(serie: pd.Series, formato: str) -> str:
@@ -289,18 +294,18 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
             return
 
         k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Distância mediana", f"{pontos['distancia_unidade_km'].median():.1f} km")
+        k1.metric("Distância mediana", f"{decimal(pontos['distancia_unidade_km'].median())} km")
         k2.metric("Moram a mais de 10 km", f"{(pontos['distancia_unidade_km'] > 10).mean():.0%}")
-        k3.metric("Candidatos por vaga (mediana)", f"{ua_mod['candidatos_por_vaga'].median():.1f}")
+        k3.metric("Candidatos por vaga (mediana)", decimal(ua_mod["candidatos_por_vaga"].median()))
         correlacao = (
             ua_mod["candidatos_por_vaga"].corr(ua_mod["distancia_mediana_km"], method="spearman")
             if len(ua_mod) >= 5 else float("nan")
         )
         k4.metric(
             "Correlação concorrência × distância",
-            "—" if pd.isna(correlacao) else f"{correlacao:.2f}",
+            decimal(correlacao, 2),
             help="Spearman entre candidatos/vaga e distância mediana (mínimo de 5 unidades-ano). "
-            "0 = sem relação, 1 = relação perfeita.",
+            "0 = sem relação, 1 = relação perfeita. Correlação não indica causa.",
         )
 
         col_mapa, col_disp = st.columns(2)
@@ -349,29 +354,70 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
                 title="Concorrência × distância (cada ponto = unidade em um ano)",
             )
             fig.update_traces(marker={"line": {"width": 2, "color": "white"}})
-            fig.update_layout(legend={"orientation": "h", "y": -0.15})
+            fig.update_layout(legend={"orientation": "h", "y": -0.15}, separators=",.")
             st.plotly_chart(fig, width="stretch")
+            st.caption(
+                "Tamanho = inscritos. A correlação ao lado resume a relação entre os eixos e "
+                "não indica causa."
+            )
 
-        col_hist, col_box = st.columns(2)
-        with col_hist:
-            fig = px.histogram(
-                pontos[pontos["distancia_unidade_km"] <= 50], x="distancia_unidade_km", nbins=50,
-                color_discrete_sequence=[COR_NEUTRA],
-                labels={"distancia_unidade_km": "Distância até a unidade (km)"},
-                title="Distância casa → unidade (até 50 km)",
-            )
-            fig.update_layout(yaxis_title="Candidatos", bargap=0.05)
-            st.plotly_chart(fig, width="stretch")
-        with col_box:
-            fig = px.box(
-                pontos, x="modalidade", y="distancia_unidade_km", color="modalidade",
-                points=False, color_discrete_map=CORES_MODALIDADE,
-                labels={"distancia_unidade_km": "Distância (km)", "modalidade": "Modalidade"},
-                title="Distância por modalidade (eixo limitado a 40 km)",
-            )
-            fig.update_yaxes(range=[0, 40])
-            fig.update_layout(showlegend=False)
-            st.plotly_chart(fig, width="stretch")
+        st.markdown("#### Quão longe moram os candidatos de cada unidade?")
+        fig = px.box(
+            pontos, x="distancia_unidade_km", y="modalidade", color="modalidade",
+            orientation="h", points="outliers", color_discrete_map=CORES_MODALIDADE,
+            category_orders={"modalidade": list(CORES_MODALIDADE)},
+            labels={"distancia_unidade_km": "Distância até a unidade (km)", "modalidade": ""},
+            height=260, title="Distância por modalidade, todas as unidades",
+        )
+        fig.update_traces(marker={"opacity": 0}, hoveron="boxes")
+        fig.update_xaxes(range=[0, 40])
+        fig.update_layout(showlegend=False, separators=",.")
+        st.plotly_chart(fig, width="stretch")
+
+        distribuicao = distribuicao_distancias(pontos)
+        medianas = distribuicao.drop_duplicates("unidade").sort_values(
+            "mediana_km", ascending=False
+        )
+        rotulos_painel = {
+            unidade: f"{unidade} · {decimal(mediana)} km"
+            for unidade, mediana in zip(medianas["unidade"], medianas["mediana_km"], strict=True)
+        }
+        distribuicao["painel"] = distribuicao["unidade"].map(rotulos_painel)
+        colunas = 5
+        linhas = -(-len(rotulos_painel) // colunas)
+        fig = px.bar(
+            distribuicao, x="centro_km", y="pct", color="modalidade",
+            facet_col="painel", facet_col_wrap=colunas, facet_row_spacing=0.35 / max(linhas, 1),
+            category_orders={"painel": list(rotulos_painel.values()),
+                             "modalidade": list(CORES_MODALIDADE)},
+            color_discrete_map=CORES_MODALIDADE,
+            hover_data={"inicio_km": True, "candidatos": True, "pct": ":.1f",
+                        "centro_km": False, "painel": False},
+            labels={"centro_km": "km", "pct": "% dos candidatos", "modalidade": "Modalidade",
+                    "inicio_km": "A partir de (km)", "candidatos": "Candidatos"},
+            height=160 + 175 * linhas,
+            title="Distância casa → unidade, uma unidade por painel",
+            subtitle="Unidades da que atrai de mais longe para a que atrai de mais perto; "
+            "o número no título é a distância mediana. Barras de 2 em 2 km, até 40 km",
+        )
+        fig.for_each_annotation(lambda anotacao: anotacao.update(
+            text=anotacao.text.split("=", 1)[-1], font={"size": 11},
+        ))
+        fig.update_traces(marker_line_width=0)
+        fig.update_xaxes(range=[0, 40], dtick=10, title="")
+        topo = distribuicao.groupby(["unidade", "centro_km"])["pct"].sum().max()
+        fig.update_yaxes(title="", ticksuffix="%", range=[0, topo * 1.08])
+        fig.update_layout(
+            bargap=0.05, separators=",.",
+            legend={"orientation": "h", "yanchor": "top", "y": -0.3 / linhas, "x": 0},
+        )
+        st.plotly_chart(fig, width="stretch")
+        alem = (pontos["distancia_unidade_km"] >= 40).sum()
+        st.caption(
+            "Cada painel mostra que parte dos candidatos da unidade mora em cada faixa de "
+            "distância; os eixos são iguais em todos os painéis para permitir comparar. "
+            f"{alem} candidatos moram a 40 km ou mais e ficam fora das barras."
+        )
 
         with st.expander("Ver tabela por unidade e ano"):
             st.dataframe(
