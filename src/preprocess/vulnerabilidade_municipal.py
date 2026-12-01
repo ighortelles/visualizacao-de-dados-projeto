@@ -1,7 +1,7 @@
 """Famílias no Bolsa Família e domicílios do Censo 2022 por município.
 
 Execute a partir da raiz do repositório:
-    uv run python src/preprocess/baixa_renda.py
+    uv run python src/preprocess/vulnerabilidade_municipal.py
 """
 
 import json
@@ -95,10 +95,10 @@ if __name__ == "__main__":
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from preprocess.pipeline import save_processed_data
-    from utils.paths import BAIXA_RENDA_MUNICIPIOS_PATH, RAW_EXTERNOS_DIR
+    from utils.paths import RAW_EXTERNOS_DIR, VULNERABILIDADE_MUNICIPIOS_PATH
 
     municipios = build_low_income_municipalities(RAW_EXTERNOS_DIR)
-    save_processed_data(municipios, BAIXA_RENDA_MUNICIPIOS_PATH)
+    save_processed_data(municipios, VULNERABILIDADE_MUNICIPIOS_PATH)
     print(
         f"{len(municipios)} municípios · "
         f"{municipios['familias_pbf'].sum()} famílias no Bolsa Família · "

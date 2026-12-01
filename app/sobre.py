@@ -36,8 +36,9 @@ def renderizar_sobre() -> None:
     - **Distância e atratividade:** distribuição territorial dos candidatos e relação entre a
       distância até as unidades, a concorrência por vagas e a modalidade de formação.
 
-    - **Baixa renda e presença:** oferta de vagas em municípios com maior concentração de famílias
-      beneficiárias do Bolsa Família e relação com a renda declarada pelos candidatos.
+    - **Vulnerabilidade e presença:** oferta de vagas em municípios com maior concentração de famílias
+      em situação de vulnerabilidade, medida pelo Bolsa Família, e relação com a renda declarada
+      pelos candidatos.
     """
     )
     divisor_centralizado()
@@ -56,9 +57,9 @@ def renderizar_sobre() -> None:
     **Endereços das unidades e geolocalização:** dados de localização das unidades e dos bairros dos
     candidatos, usados para estimar distâncias. A geocodificação utiliza OpenStreetMap/Nominatim.
 
-    **Baixa renda por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
+    **Vulnerabilidade por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
     Transparência, combinadas com os domicílios ocupados do Censo 2022 do IBGE. O mês de referência
-    do Bolsa Família é informado na aba de baixa renda e presença.
+    do Bolsa Família é informado na aba de vulnerabilidade e presença.
 
     **Registro de desistências e desligamentos (NIGE):** fonte explorada na preparação do projeto,
     mas não apresentada nas análises atuais deste painel.
@@ -98,7 +99,7 @@ def renderizar_sobre() -> None:
       a comparação anual apresenta os resultados de cada ano separadamente.
     - **Candidatos por vaga:** relaciona as inscrições às vagas registradas para a unidade e o ano.
       Esse indicador descreve a concorrência, sem representar uma taxa de matrícula.
-    - **Baixa renda e presença:** os anos filtram a oferta de vagas; os anos e as unidades filtram
+    - **Vulnerabilidade e presença:** os anos filtram a oferta de vagas; os anos e as unidades filtram
       os candidatos. O seletor de estados dessa aba afeta apenas a análise de presença municipal.
     - **Modalidades:** Aprendiz corresponde à formação com contrato remunerado; Social, à formação
       sem remuneração.
@@ -128,7 +129,7 @@ def renderizar_sobre() -> None:
 
     Na análise municipal, a concentração representa famílias beneficiárias do Bolsa Família por
     100 domicílios do Censo 2022. As fontes têm períodos e unidades de contagem diferentes; o
-    indicador pode superar 100 e não representa a proporção de pessoas em situação de pobreza.
+    indicador pode superar 100 e não representa a proporção de pessoas em situação de vulnerabilidade.
     A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos.
     A comparação de renda municipal inclui localidades com pelo menos 30 candidatos com renda
     informada e não estabelece equivalência entre essas duas medidas.

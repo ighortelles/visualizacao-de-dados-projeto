@@ -1,4 +1,4 @@
-"""Análise de baixa renda e presença, integrada aos filtros gerais do painel."""
+"""Análise de vulnerabilidade e presença, integrada aos filtros gerais do painel."""
 
 import pandas as pd
 import plotly.express as px
@@ -9,7 +9,7 @@ from analise.vulnerabilidade import (
     presenca_por_municipio,
     renda_candidatos_por_municipio,
 )
-from utils.paths import BAIXA_RENDA_MUNICIPIOS_PATH, CONTROLE_TURMA_PROCESSADO_PATH
+from utils.paths import CONTROLE_TURMA_PROCESSADO_PATH, VULNERABILIDADE_MUNICIPIOS_PATH
 
 COR_NEUTRA = "#475569"
 COR_UNIDADE = "#E3312D"
@@ -18,8 +18,8 @@ COR_TEXTO = "#0b0b0b"
 
 
 @st.cache_data
-def carregar_baixa_renda() -> tuple[pd.DataFrame, pd.DataFrame]:
-    municipios = com_concentracao(pd.read_csv(BAIXA_RENDA_MUNICIPIOS_PATH))
+def carregar_vulnerabilidade() -> tuple[pd.DataFrame, pd.DataFrame]:
+    municipios = com_concentracao(pd.read_csv(VULNERABILIDADE_MUNICIPIOS_PATH))
     return municipios, pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]
 
 
@@ -30,24 +30,25 @@ def numero(valor: float, casas: int = 0) -> str:
 
 
 
-def taxa_baixa_renda(frame: pd.DataFrame) -> float:
+def taxa_vulnerabilidade(frame: pd.DataFrame) -> float:
     domicilios = frame["domicilios_2022"].sum()
     return frame["familias_pbf"].sum() / domicilios * 100 if domicilios else float("nan")
 
 
-def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
-    if not BAIXA_RENDA_MUNICIPIOS_PATH.exists():
-        st.info("Os dados de baixa renda por município ainda não estão disponíveis nesta instalação.")
+def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
+    if not VULNERABILIDADE_MUNICIPIOS_PATH.exists():
+        st.info("Os dados de vulnerabilidade por município ainda não estão disponíveis nesta instalação.")
         return
-    municipios, turmas = carregar_baixa_renda()
+    municipios, turmas = carregar_vulnerabilidade()
     if municipios.empty:
-        st.info("A base de baixa renda por município está vazia.")
+        st.info("A base de vulnerabilidade por município está vazia.")
         return
     mes = str(municipios["mes_referencia"].iloc[0])
-    st.subheader("Baixa renda e presença do Pescar")
+    st.subheader("Vulnerabilidade e presença do Pescar")
     st.caption(
-        "O Pescar oferece vagas onde se concentram as famílias de baixa renda, "
-        "e a renda dos candidatos reflete essa vulnerabilidade?"
+        "O Projeto Pescar está presente e oferecendo vagas nos municípios com maior "
+        "concentração de famílias em situação de vulnerabilidade, e a renda dos candidatos "
+        "inscritos reflete a vulnerabilidade financeira dessas localidades?"
     )
     st.caption(
         "A oferta de vagas considera todos os municípios nos anos selecionados. "
@@ -61,28 +62,28 @@ def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
     )
     presenca = presenca_por_municipio(
         municipios, turmas[turmas["ano_letivo"].astype(str).isin(anos)]
-    ).dropna(subset=["baixa_renda_por_100_domicilios"])
+    ).dropna(subset=["familias_por_100_domicilios"])
     if ufs:
         presenca = presenca[presenca["uf"].isin(ufs)]
     presenca = presenca.assign(local=presenca["municipio"] + " (" + presenca["uf"] + ")")
     com_vagas = presenca[presenca["vagas"] > 0]
     renda = renda_candidatos_por_municipio(ins, municipios)
-    taxa_geral = taxa_baixa_renda(presenca)
+    taxa_geral = taxa_vulnerabilidade(presenca)
     conjunto = "Estados selecionados" if ufs else "Brasil"
-    concentracao = "baixa_renda_por_100_domicilios"
+    concentracao = "familias_por_100_domicilios"
     rotulos = {
         "familias_pbf": "Famílias no Bolsa Família",
         concentracao: "Famílias no Bolsa Família a cada 100 casas",
         "vagas": "Vagas",
         "candidatos": "Candidatos com renda informada",
-        "pct_ate_meio_sm": "% de candidatos de baixa renda",
+        "pct_ate_meio_sm": "% de candidatos com até ½ salário mínimo por pessoa",
     }
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Cidades com Pescar", numero(len(com_vagas)))
     k2.metric(
         "Bolsa Família nas cidades com Pescar",
-        numero(taxa_baixa_renda(com_vagas)) + " a cada 100 casas",
+        numero(taxa_vulnerabilidade(com_vagas)) + " a cada 100 casas",
         help="Famílias no Bolsa Família a cada 100 domicílios, nas cidades com vagas do Pescar.",
     )
     k3.metric(
@@ -91,11 +92,11 @@ def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
         help="Famílias no Bolsa Família a cada 100 domicílios, em todas as cidades.",
     )
     k4.metric(
-        "Candidatos de baixa renda",
+        "Candidatos com até ½ salário mínimo por pessoa",
         numero((renda["pct_ate_meio_sm"] * renda["candidatos"]).sum() / renda["candidatos"].sum())
         + "%" if len(renda) else "—",
         help="Renda por pessoa da família de até ½ salário mínimo: R$ 759 em 2025 e "
-        "R$ 810,50 em 2026, o limite de baixa renda do CadÚnico.",
+        "R$ 810,50 em 2026, o critério de renda do CadÚnico.",
     )
 
     col_presenca, col_renda = st.columns(2)
@@ -106,7 +107,7 @@ def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
             hover_data={"familias_pbf": ":,.0f", concentracao: ":.1f", "local": False},
             color_discrete_sequence=[COR_SEM_VAGAS], opacity=0.5, labels=rotulos,
             render_mode="svg", height=540,
-            title="O Pescar está nas cidades mais pobres? (cada ponto = uma cidade)",
+            title="O Pescar está nas cidades com maior vulnerabilidade social? (cada ponto = uma cidade)",
         )
         fig.update_traces(name="Cidades sem Pescar", showlegend=True)
         if not com_vagas.empty:
@@ -163,7 +164,7 @@ def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
                     "rotulo": False,
                 },
                 color_discrete_sequence=[COR_NEUTRA], labels=rotulos, height=540,
-                title="Cidade mais pobre, candidatos mais pobres? (tamanho = candidatos)",
+                title="Cidades mais vulneráveis, candidatos mais vulneráveis? (tamanho = candidatos)",
             )
             fig.update_traces(
                 textposition="top center", textfont={"color": COR_TEXTO, "size": 12},
@@ -173,7 +174,7 @@ def renderizar_renda(ins: pd.DataFrame, anos: list[str]) -> None:
             st.plotly_chart(fig, width="stretch")
 
     st.caption(
-        f"Famílias de baixa renda: beneficiárias do Bolsa Família em {mes[4:]}/{mes[:4]}, a cada "
+        f"Vulnerabilidade da cidade: famílias beneficiárias do Bolsa Família em {mes[4:]}/{mes[:4]}, a cada "
         "100 domicílios do "
         "Censo 2022 (passa de 100 onde há mais famílias atendidas do que domicílios "
         "recenseados). Vagas: Controle de Turma, nos anos selecionados. Candidatos: município "

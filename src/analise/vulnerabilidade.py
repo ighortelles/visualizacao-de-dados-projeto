@@ -1,4 +1,4 @@
-"""Presença do Pescar e renda dos candidatos frente à baixa renda dos municípios."""
+"""Presença do Pescar e renda dos candidatos frente à vulnerabilidade dos municípios."""
 
 import re
 
@@ -20,7 +20,7 @@ def com_concentracao(municipios: pd.DataFrame) -> pd.DataFrame:
     """Acrescenta a chave de junção e as famílias no Bolsa Família por 100 domicílios."""
     return municipios.assign(
         chave=municipios["municipio"].map(chave_municipio),
-        baixa_renda_por_100_domicilios=municipios["familias_pbf"]
+        familias_por_100_domicilios=municipios["familias_pbf"]
         / municipios["domicilios_2022"] * 100,
     )
 
@@ -48,8 +48,8 @@ def renda_candidatos_por_municipio(
     """Renda per capita dos candidatos por município de residência.
 
     Conta só candidatos com renda informada e mantém os municípios com pelo
-    menos ``minimo`` deles. ``pct_ate_meio_sm`` usa o limite de baixa renda do
-    CadÚnico: ½ salário mínimo do ano da inscrição.
+    menos ``minimo`` deles. ``pct_ate_meio_sm`` usa o critério de renda do
+    CadÚnico: ½ salário mínimo por pessoa, no valor do ano da inscrição.
     """
     renda = inscritos.dropna(subset=["renda_familiar_per_capita"])
     limite = renda["ano_inscricao"].map(MEIO_SALARIO_MINIMO)

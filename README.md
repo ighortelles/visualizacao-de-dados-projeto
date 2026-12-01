@@ -70,14 +70,14 @@ No snapshot processado analisado pelos notebooks, há 12.618 registros de inscri
 - **Controle de Turma:** modalidade, ano letivo e semestre, coordenação e educador social, unidade, curso, carga horária, jornada, turno, datas de início e término, município e UF, vagas, matrículas e contagens de jovens.
 - **Registro DD:** ano, semestre e mês, modalidade, unidade, coordenador, data de registro, matrícula, motivo e campos de desistência e desligamento.
 
-### Dados externos de baixa renda
+### Dados externos de vulnerabilidade
 
-A pergunta sobre a presença do Pescar em municípios de baixa renda usa duas fontes públicas, reunidas por `src/preprocess/baixa_renda.py` em `data/processed/baixa_renda_municipios.csv`, com uma linha por município.
+A pergunta sobre a presença do Pescar em municípios com maior vulnerabilidade social usa duas fontes públicas, reunidas por `src/preprocess/vulnerabilidade_municipal.py` em `data/processed/vulnerabilidade_municipios.csv`, com uma linha por município.
 
 | Dado | Fonte | Uso |
 |---|---|---|
-| Famílias beneficiárias do Bolsa Família em 09/2026 | Portal da Transparência (CGU), arquivo mensal de pagamentos | Famílias de baixa renda por município. O arquivo, de cerca de 330 MB, fica em `data/raw/externos/`; só a contagem por município vai para o CSV. |
-| Domicílios ocupados do Censo 2022 | IBGE/SIDRA, tabela 4712 | Denominador da concentração: famílias de baixa renda a cada 100 domicílios. |
+| Famílias beneficiárias do Bolsa Família em 09/2026 | Portal da Transparência (CGU), arquivo mensal de pagamentos | Famílias em situação de vulnerabilidade por município. O arquivo, de cerca de 330 MB, fica em `data/raw/externos/`; só a contagem por município vai para o CSV. |
+| Domicílios ocupados do Censo 2022 | IBGE/SIDRA, tabela 4712 | Denominador da concentração: famílias no Bolsa Família a cada 100 domicílios. |
 
 As famílias do Bolsa Família são selecionadas no CadÚnico, entre as que têm renda per capita de até R$ 218. As duas fontes são unidas por nome do município e UF; os poucos municípios com grafia diferente entre elas ficam fora da análise.
 
@@ -211,10 +211,10 @@ uv run streamlit run app/streamlit_app.py
 
 O dashboard abre em `http://localhost:8501` e lê apenas os CSVs de `data/processed/`.
 
-Para atualizar os dados externos de baixa renda usados na aba "Baixa renda e presença":
+Para atualizar os dados externos de vulnerabilidade usados na aba "Vulnerabilidade e presença":
 
 ```bash
-uv run python src/preprocess/baixa_renda.py
+uv run python src/preprocess/vulnerabilidade_municipal.py
 ```
 
 ### Acesso online

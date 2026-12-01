@@ -14,7 +14,7 @@ from componentes import marca_final
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from renda import renderizar_renda  # noqa: E402
+from presenca import renderizar_presenca  # noqa: E402
 
 from analise.atratividade import atratividade_por_unidade  # noqa: E402
 from preprocess import NAO_INFORMADO  # noqa: E402
@@ -145,7 +145,7 @@ def renderizar_painel() -> None:
         return
 
     aba_perfil, aba_distancia, aba_renda = st.tabs(
-        ["Perfil dos inscritos", "Distância e atratividade", "Baixa renda e presença"]
+        ["Perfil dos inscritos", "Distância e atratividade", "Vulnerabilidade e presença"]
     )
 
     # ---------------------------------------------------------------- Pergunta 1
@@ -457,5 +457,5 @@ def renderizar_painel() -> None:
         marca_final()
 
     with aba_renda:
-        renderizar_renda(ins, anos)
+        renderizar_presenca(ins, anos)
         marca_final()
