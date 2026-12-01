@@ -12,19 +12,17 @@ from analise.atratividade import atratividade_por_unidade  # noqa: E402
 from analise.permanencia import com_estado  # noqa: E402
 from utils.paths import (  # noqa: E402
     CONTROLE_TURMA_PROCESSADO_PATH,
+    DISTANCIAS_INSCRITOS_PATH,
     INSCRITOS_UNIFICADOS_PATH,
-    PROCESSED_DATA_DIR,
     REGISTRO_DD_PROCESSADO_PATH,
 )
-
-DISTANCIAS_PATH = PROCESSED_DATA_DIR / "distancias_inscritos.csv"
 
 
 @st.cache_data
 def carregar_dados() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     inscritos = pd.read_csv(INSCRITOS_UNIFICADOS_PATH, low_memory=False)
     inscritos["ano"] = inscritos["ano_inscricao"].astype(str)
-    distancias = pd.read_csv(DISTANCIAS_PATH, low_memory=False)
+    distancias = pd.read_csv(DISTANCIAS_INSCRITOS_PATH, low_memory=False)
     distancias["ano"] = distancias["ano_inscricao"].astype(str)
     turmas = pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]
     return inscritos, distancias, atratividade_por_unidade(distancias, turmas)

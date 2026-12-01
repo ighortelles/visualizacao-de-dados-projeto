@@ -22,7 +22,7 @@ def com_concentracao(municipios: pd.DataFrame) -> pd.DataFrame:
     return municipios.assign(
         chave=municipios["municipio"].map(chave_municipio),
         familias_por_100_hab=municipios["familias_pbf"]
-        / municipios["populacao_2022"] * 100,
+        / municipios["populacao"] * 100,
     )
 
 

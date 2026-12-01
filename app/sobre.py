@@ -59,8 +59,15 @@ def renderizar_sobre() -> None:
     candidatos, usados para estimar distâncias. A geocodificação utiliza OpenStreetMap/Nominatim.
 
     **Vulnerabilidade por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
-    Transparência, combinadas com a população do Censo 2022 do IBGE. O mês de referência
+    Transparência, combinadas com a estimativa de população mais recente do IBGE, calculada a
+    partir do Censo 2022. O mês de referência
     do Bolsa Família é informado na aba de vulnerabilidade e presença.
+
+    **Atualização dos dados externos:** o botão "Atualizar dados externos", na barra lateral,
+    busca o mês mais recente do Bolsa Família, a estimativa de população mais recente do IBGE e
+    as coordenadas de bairros
+    ainda sem localização. Se uma fonte estiver fora do ar, os dados anteriores são mantidos e o
+    painel avisa qual fonte falhou.
 
     **Registro de desistências e desligamentos (NIGE):** registros mensais de desistências e
     desligamentos nas turmas, com o motivo quando informado. Aparecem na seção de permanência da
@@ -132,7 +139,8 @@ def renderizar_sobre() -> None:
     Canoas e o município da turma, Porto Alegre.
 
     Na análise municipal, a concentração representa famílias beneficiárias do Bolsa Família a cada
-    100 habitantes do Censo 2022. As fontes têm períodos diferentes e contam unidades diferentes
+    100 habitantes, pela estimativa de população do IBGE. A estimativa é uma projeção feita a
+    partir do Censo 2022, menos precisa em cidades pequenas, e as fontes contam unidades diferentes
     (famílias e pessoas); o indicador não representa a proporção de pessoas em situação de
     vulnerabilidade.
     A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos.

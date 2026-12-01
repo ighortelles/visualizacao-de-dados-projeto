@@ -7,6 +7,7 @@ Execute na raiz do repositório:
 from pathlib import Path
 
 import streamlit as st
+from atualizacao import renderizar_atualizacao
 from componentes import marca_final, nome_recorte
 from dados import carregar_dados
 from filtros import renderizar_filtros
@@ -75,3 +76,4 @@ with aba_painel:
 with aba_sobre:
     renderizar_sobre()
     marca_final()
+renderizar_atualizacao()

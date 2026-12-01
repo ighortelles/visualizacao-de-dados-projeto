@@ -11,7 +11,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from componentes import marca_final
+from componentes import COR_UNIDADE, legenda_origem, marca_final
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -34,7 +34,8 @@ from preprocess import NAO_INFORMADO  # noqa: E402
 CORES_ANO = {"2025": "#1f6fb5", "2026": "#d95f0a"}
 CORES_MODALIDADE = {"APRENDIZ": "#6250d6", "SOCIAL": "#1baf7a"}
 COR_NEUTRA = "#475569"
-COR_UNIDADE = "#E3312D"
+LINK_OPENSTREETMAP = "https://www.openstreetmap.org/copyright"
+LINK_NOMINATIM = "https://nominatim.org/"
 AUSENTES = {NAO_INFORMADO, "Não declarada"}
 
 VARIAVEIS_CATEGORICAS = {
@@ -289,6 +290,13 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
         st.subheader(
             "Os candidatos vão mais longe por unidades mais concorridas ou com benefício?"
         )
+        legenda_origem(
+            "bairro e cidade informados na inscrição, endereço das unidades e vagas do "
+            "Controle de Turma",
+            "localização dos bairros e das unidades, obtida no "
+            f'<a href="{LINK_OPENSTREETMAP}" target="_blank">OpenStreetMap</a> e usada no '
+            "mapa e no cálculo da distância em linha reta",
+        )
         titulo_filtros_da_aba()
         modalidades = st.sidebar.segmented_control(
             "Modalidade", list(CORES_MODALIDADE), default=list(CORES_MODALIDADE),
@@ -436,7 +444,8 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
             )
         st.caption(
             "Distância em linha reta entre o centro do bairro do candidato e o endereço da unidade "
-            "(OpenStreetMap/Nominatim). Yara, Hub e Instituto Horizonte usam o centro da cidade. "
+            f"([OpenStreetMap]({LINK_OPENSTREETMAP}), via [Nominatim]({LINK_NOMINATIM})). "
+            "Yara, Hub e Instituto Horizonte usam o centro da cidade. "
             "O endereço da Sulgás (Canoas) diverge do município da turma (Porto Alegre)."
         )
 

@@ -6,6 +6,8 @@ from pathlib import Path
 import streamlit as st
 
 TOTAL_ESTADOS = 27
+COR_UNIDADE = "#E3312D"
+COR_PUBLICO = "#2a78d6"
 
 
 def nome_recorte(ufs: list[str]) -> str:
@@ -14,6 +16,21 @@ def nome_recorte(ufs: list[str]) -> str:
     if len(ufs) > 3:
         return f"{len(ufs)} estados"
     return " e ".join([", ".join(ufs[:-1]), ufs[-1]]) if len(ufs) > 1 else ufs[0]
+
+
+def legenda_origem(pescar: str, publico: str) -> None:
+    ponto = "display:inline-block;width:0.6rem;height:0.6rem;border-radius:50%;margin-right:0.4rem;"
+    st.html(
+        f"""
+        <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1.5rem;font-size:0.85rem;
+                    opacity:0.85;margin:0.25rem 0 0.5rem;">
+          <span><span style="{ponto}background:{COR_UNIDADE};"></span>
+                <b>Dados do Pescar</b>: {pescar}</span>
+          <span><span style="{ponto}background:{COR_PUBLICO};"></span>
+                <b>Dados públicos</b>: {publico}</span>
+        </div>
+        """
+    )
 
 
 def marca_final() -> None:

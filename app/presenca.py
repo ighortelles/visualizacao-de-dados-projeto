@@ -7,7 +7,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from componentes import nome_recorte
+from componentes import COR_PUBLICO, COR_UNIDADE, legenda_origem, nome_recorte
 
 from analise.vulnerabilidade import (
     MEIO_SALARIO_MINIMO,
@@ -23,9 +23,7 @@ from analise.vulnerabilidade import (
 from utils.paths import CONTROLE_TURMA_PROCESSADO_PATH, VULNERABILIDADE_MUNICIPIOS_PATH
 
 COR_NEUTRA = "#475569"
-COR_UNIDADE = "#E3312D"
 COR_TEXTO = "#0b0b0b"
-COR_PUBLICO = "#2a78d6"
 COR_PUBLICO_CLARO = "#9ec5f4"
 COR_REFERENCIA = "#898781"
 INDICADOR = "familias_por_100_hab"
@@ -33,12 +31,12 @@ ROTULO_INDICADOR = "Famílias no Bolsa Família a cada 100 habitantes"
 NIVEIS_VULNERABILIDADE = ["Muito baixa", "Baixa", "Média", "Alta", "Muito alta"]
 LINK_IQR = "https://pt.wikipedia.org/wiki/Amplitude_interquartil"
 LINK_BOLSA_FAMILIA = "https://portaldatransparencia.gov.br/download-de-dados/novo-bolsa-familia"
-LINK_POPULACAO = "https://sidra.ibge.gov.br/tabela/4714"
+LINK_POPULACAO = "https://sidra.ibge.gov.br/tabela/6579"
 MARCAS_POPULACAO = {
     1_000: "1 mil", 10_000: "10 mil", 100_000: "100 mil", 1_000_000: "1 mi", 10_000_000: "10 mi",
 }
 ROTULOS = {
-    "populacao_2022": "População (Censo 2022)",
+    "populacao": "População (estimativa do IBGE)",
     "familias_pbf": "Famílias no Bolsa Família",
     INDICADOR: ROTULO_INDICADOR,
     "vagas": "Vagas",
@@ -118,25 +116,8 @@ def indicador_comparado(
 
 
 def taxa_vulnerabilidade(frame: pd.DataFrame) -> float:
-    populacao = frame["populacao_2022"].sum()
+    populacao = frame["populacao"].sum()
     return frame["familias_pbf"].sum() / populacao * 100 if populacao else float("nan")
-
-
-def legenda_origem() -> None:
-    st.html(
-        f"""
-        <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1.5rem;font-size:0.85rem;
-                    opacity:0.85;margin:0.25rem 0 0.5rem;">
-          <span><span style="display:inline-block;width:0.6rem;height:0.6rem;
-                border-radius:50%;background:{COR_UNIDADE};margin-right:0.4rem;"></span>
-                <b>Dados do Pescar</b>: vagas, turmas e candidatos inscritos</span>
-          <span><span style="display:inline-block;width:0.6rem;height:0.6rem;
-                border-radius:50%;background:{COR_PUBLICO};margin-right:0.4rem;"></span>
-                <b>Dados públicos</b>: Bolsa Família (Portal da Transparência) e população
-                (IBGE), de todas as cidades dos estados analisados</span>
-        </div>
-        """
-    )
 
 
 def limpar_destaque() -> None:
@@ -214,7 +195,7 @@ def grafico_populacao(
     sem_vagas = presenca[presenca["vagas"] == 0]
     no_grupo = faixa_cidade.reindex(sem_vagas.index) == escolhida
     dicas = {
-        "populacao_2022": ":,.0f", "familias_pbf": ":,.0f", INDICADOR: ":.1f", "local": False,
+        "populacao": ":,.0f", "familias_pbf": ":,.0f", INDICADOR: ":.1f", "local": False,
     }
     subtitulo = (
         "Cada ponto é uma cidade. Eixo horizontal em escala logarítmica: cada marca vale "
@@ -228,7 +209,7 @@ def grafico_populacao(
             "a cada 100 habitantes"
         )
     fig = px.scatter(
-        sem_vagas[~no_grupo], x="populacao_2022", y=INDICADOR, log_x=True,
+        sem_vagas[~no_grupo], x="populacao", y=INDICADOR, log_x=True,
         hover_name="local", hover_data=dicas,
         color_discrete_sequence=[COR_PUBLICO_CLARO],
         opacity=0.12 if escolhida is not None else 0.35, labels=ROTULOS,
@@ -241,7 +222,7 @@ def grafico_populacao(
     )
     if escolhida is not None:
         grupo = px.scatter(
-            sem_vagas[no_grupo], x="populacao_2022", y=INDICADOR, hover_name="local",
+            sem_vagas[no_grupo], x="populacao", y=INDICADOR, hover_name="local",
             hover_data=dicas, color_discrete_sequence=[COR_PUBLICO], opacity=0.7,
             labels=ROTULOS, render_mode="svg",
         )
@@ -257,17 +238,17 @@ def grafico_populacao(
     if not com_vagas.empty:
         rotulados = [
             com_vagas["vagas"].idxmax(),
-            com_vagas["populacao_2022"].idxmax(),
+            com_vagas["populacao"].idxmax(),
             com_vagas[INDICADOR].idxmax(),
         ]
         destaque = px.scatter(
             com_vagas.assign(
                 rotulo=com_vagas["municipio"].where(com_vagas.index.isin(rotulados), "")
             ),
-            x="populacao_2022", y=INDICADOR, size="vagas", size_max=34,
+            x="populacao", y=INDICADOR, size="vagas", size_max=34,
             text="rotulo", hover_name="local",
             hover_data={
-                "populacao_2022": ":,.0f", "familias_pbf": ":,.0f", INDICADOR: ":.1f",
+                "populacao": ":,.0f", "familias_pbf": ":,.0f", INDICADOR: ":.1f",
                 "vagas": True, "rotulo": False,
             },
             color_discrete_sequence=[COR_UNIDADE], labels=ROTULOS, render_mode="svg",
@@ -289,7 +270,7 @@ def grafico_populacao(
         annotation_position="top left",
     )
     fig.update_xaxes(
-        title="População da cidade (Censo 2022)",
+        title="População da cidade (estimativa do IBGE)",
         tickvals=list(MARCAS_POPULACAO), ticktext=list(MARCAS_POPULACAO.values()),
     )
     fig.update_yaxes(title="Famílias no Bolsa Família<br>a cada 100 habitantes")
@@ -298,9 +279,9 @@ def grafico_populacao(
 
 
 def tabela_cidades(com_vagas: pd.DataFrame) -> None:
-    inteiros = ["População (Censo 2022)", "Famílias no Bolsa Família", "Vagas", "Turmas"]
+    inteiros = ["População (estimativa do IBGE)", "Famílias no Bolsa Família", "Vagas", "Turmas"]
     tabela = com_vagas.sort_values(INDICADOR, ascending=False)[
-        ["municipio", "uf", "populacao_2022", "familias_pbf", INDICADOR, "vagas", "turmas"]
+        ["municipio", "uf", "populacao", "familias_pbf", INDICADOR, "vagas", "turmas"]
     ].rename(columns={**ROTULOS, "uf": "UF", "turmas": "Turmas"})
     estilo = (
         tabela.style
@@ -408,7 +389,11 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         "concentração de famílias em situação de vulnerabilidade, e a renda dos candidatos "
         "inscritos reflete a vulnerabilidade financeira dessas localidades?"
     )
-    legenda_origem()
+    legenda_origem(
+        "vagas, turmas e candidatos inscritos",
+        "Bolsa Família (Portal da Transparência) e população (IBGE), de todas as cidades "
+        "dos estados analisados",
+    )
     ufs = estados_das_unidades(ins)
     conjunto = nome_recorte(ufs)
     lista = f" ({', '.join(ufs)})" if len(ufs) > 3 else ""
@@ -436,8 +421,8 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
     indicador_comparado(
         k2, "Habitantes na cidade típica",
         [
-            (conjunto, habitantes(presenca["populacao_2022"].median()), COR_REFERENCIA),
-            ("Cidades com Pescar", habitantes(com_vagas["populacao_2022"].median()),
+            (conjunto, habitantes(presenca["populacao"].median()), COR_REFERENCIA),
+            ("Cidades com Pescar", habitantes(com_vagas["populacao"].median()),
              COR_UNIDADE),
         ],
         "habitantes",
@@ -489,8 +474,10 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
 
     st.caption(
         f"Vulnerabilidade da cidade: famílias beneficiárias do Bolsa Família em "
-        f"{mes[4:]}/{mes[:4]}, a cada 100 habitantes do Censo 2022. Vagas: Controle de Turma, "
+        f"{mes[4:]}/{mes[:4]}, a cada 100 habitantes pela estimativa de população do IBGE "
+        f"para {municipios['ano_populacao'].iloc[0]}. Vagas: Controle de Turma, "
         "nos anos selecionados. Candidatos: município onde moram, com 30 ou mais que "
         "informaram a renda. Fontes: [Portal da Transparência, Novo Bolsa Família]"
-        f"({LINK_BOLSA_FAMILIA}) e [IBGE, Censo 2022, tabela 4714]({LINK_POPULACAO})."
+        f"({LINK_BOLSA_FAMILIA}) e [IBGE, estimativas da população, tabela 6579]"
+        f"({LINK_POPULACAO})."
     )

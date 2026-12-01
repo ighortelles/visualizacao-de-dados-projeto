@@ -29,3 +29,5 @@ CONTROLE_TURMA_PROCESSADO_PATH = PROCESSED_DATA_DIR / "controle_turma_processado
 REGISTRO_DD_PROCESSADO_PATH = PROCESSED_DATA_DIR / "registro_dd_processado.csv"
 RAW_EXTERNOS_DIR = RAW_DATA_DIR / "externos"
 VULNERABILIDADE_MUNICIPIOS_PATH = PROCESSED_DATA_DIR / "vulnerabilidade_municipios.csv"
+DISTANCIAS_INSCRITOS_PATH = PROCESSED_DATA_DIR / "distancias_inscritos.csv"
+GEOCODIFICACAO_CACHE_PATH = METADATA_DIR / "geocodificacao_cache.csv"

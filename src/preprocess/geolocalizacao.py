@@ -51,10 +51,16 @@ def haversine_km(lat1, lon1, lat2, lon2) -> float:
 
 
 class Geocoder:
-    """Consulta o Nominatim respeitando 1 req/s e guardando cache em CSV."""
+    """Consulta o Nominatim respeitando 1 req/s e guardando cache em CSV.
 
-    def __init__(self, cache_path: Path | str):
+    Com ``offline``, só usa o cache: consultas fora dele voltam vazias e ficam
+    em ``pending``.
+    """
+
+    def __init__(self, cache_path: Path | str, offline: bool = False):
         self.cache_path = Path(cache_path)
+        self.offline = offline
+        self.pending: set[str] = set()
         self.cache: dict[str, tuple[float, float] | None] = {}
         if self.cache_path.exists():
             for row in pd.read_csv(self.cache_path).itertuples():
@@ -65,6 +71,9 @@ class Geocoder:
     def search(self, query: str) -> tuple[float, float] | None:
         if query in self.cache:
             return self.cache[query]
+        if self.offline:
+            self.pending.add(query)
+            return None
         time.sleep(max(0.0, 1.1 - (time.monotonic() - self._last_request)))
         params = urllib.parse.urlencode(
             {"q": query, "format": "json", "limit": 1, "countrycodes": "br"}
@@ -86,7 +95,9 @@ class Geocoder:
             for query, coords in self.cache.items()
         ]
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        pd.DataFrame(rows).to_csv(self.cache_path, index=False, encoding="utf-8")
+        temporary = self.cache_path.with_suffix(".tmp")
+        pd.DataFrame(rows).to_csv(temporary, index=False, encoding="utf-8")
+        temporary.replace(self.cache_path)
 
 
 def geocode_units(units: list[str], addresses: pd.DataFrame, geocoder: Geocoder) -> pd.DataFrame:
@@ -151,17 +162,16 @@ def geocode_neighborhoods(pairs: pd.DataFrame, geocoder: Geocoder) -> pd.DataFra
 
 
 def add_distance_to_unit(
-    registrations: pd.DataFrame, addresses: pd.DataFrame, cache_path: Path | str
+    registrations: pd.DataFrame, addresses: pd.DataFrame, geocoder: Geocoder
 ) -> pd.DataFrame:
-    """Acrescenta coordenadas e ``distancia_unidade_km`` a cada inscrito."""
+    """Acrescenta coordenadas e ``distancia_unidade_km`` a cada inscrito.
+
+    Não grava o cache: chame ``geocoder.save()`` depois, mesmo em caso de erro.
+    """
     result = registrations.assign(uf=registrations["uf"].fillna("RS"))
-    geocoder = Geocoder(cache_path)
-    try:
-        units = geocode_units(sorted(result["unidade"].unique()), addresses, geocoder)
-        pairs = result[["bairro", "cidade", "uf"]].drop_duplicates()
-        places = geocode_neighborhoods(pairs, geocoder)
-    finally:
-        geocoder.save()
+    units = geocode_units(sorted(result["unidade"].unique()), addresses, geocoder)
+    pairs = result[["bairro", "cidade", "uf"]].drop_duplicates()
+    places = geocode_neighborhoods(pairs, geocoder)
     result = result.merge(units, on="unidade", how="left")
     result = result.merge(places, on=["bairro", "cidade", "uf"], how="left")
     result["distancia_unidade_km"] = [
