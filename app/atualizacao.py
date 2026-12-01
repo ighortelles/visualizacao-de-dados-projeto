@@ -4,8 +4,9 @@ from datetime import date
 
 import pandas as pd
 import streamlit as st
-from dados import carregar_dados
+from dados import tabelas
 
+from preprocess.envios import COLUNAS_ENDERECO, como_csv
 from preprocess.geolocalizacao import Geocoder, add_distance_to_unit
 from preprocess.pipeline import save_processed_data
 from preprocess.vulnerabilidade_municipal import (
@@ -17,7 +18,6 @@ from preprocess.vulnerabilidade_municipal import (
 )
 from utils.paths import (
     DISTANCIAS_INSCRITOS_PATH,
-    ENDERECOS_PROCESSADOS_PATH,
     GEOCODIFICACAO_CACHE_PATH,
     RAW_EXTERNOS_DIR,
     VULNERABILIDADE_MUNICIPIOS_PATH,
@@ -25,7 +25,6 @@ from utils.paths import (
 
 COLUNAS_POPULACAO = ["codigo_ibge", "municipio", "uf", "populacao", "ano_populacao"]
 COLUNAS_FAMILIAS = ["codigo_ibge", "mes_referencia", "familias_pbf"]
-COLUNAS_ENDERECO = ["unidade", "ano_inscricao", "bairro", "cidade", "uf"]
 POPULACAO = "População (IBGE)"
 BOLSA_FAMILIA = "Bolsa Família"
 BAIRROS = "Localização dos bairros (OpenStreetMap)"
@@ -90,8 +89,9 @@ def atualizar_municipios(resultados: dict[str, tuple[str, str]]) -> None:
 def atualizar_bairros(resultados: dict[str, tuple[str, str]]) -> None:
     st.write("Procurando bairros sem coordenadas…")
     try:
-        registros = carregar_dados()[0][COLUNAS_ENDERECO]
-        enderecos = pd.read_csv(ENDERECOS_PROCESSADOS_PATH)
+        atuais = tabelas()
+        registros = atuais["inscritos"][COLUNAS_ENDERECO]
+        enderecos = atuais["enderecos"]
         consulta = Geocoder(GEOCODIFICACAO_CACHE_PATH, offline=True)
         add_distance_to_unit(registros, enderecos, consulta)
         if not consulta.pending:
@@ -104,7 +104,10 @@ def atualizar_bairros(resultados: dict[str, tuple[str, str]]) -> None:
             distancias = add_distance_to_unit(registros, enderecos, geocoder)
         finally:
             geocoder.save()
-        save_processed_data(distancias, DISTANCIAS_INSCRITOS_PATH)
+        if "envio" in st.session_state:
+            st.session_state["envio"]["distancias"] = como_csv(distancias)
+        else:
+            save_processed_data(distancias, DISTANCIAS_INSCRITOS_PATH)
         novas = len(geocoder.cache) - antes
         resultados[BAIRROS] = ("atualizada", f"{novas} consulta{'s' if novas > 1 else ''} nova{'s' if novas > 1 else ''}")
     except Exception as erro:

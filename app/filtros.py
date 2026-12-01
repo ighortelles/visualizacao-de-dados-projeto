@@ -2,7 +2,7 @@
 
 import pandas as pd
 import streamlit as st
-from componentes import nome_recorte
+from componentes import em_lista, nome_recorte
 
 from analise.vulnerabilidade import estado_por_unidade
 
@@ -60,7 +60,7 @@ def renderizar_filtros(inscritos: pd.DataFrame) -> tuple[list[str], list[str]]:
             help="Restaura todos os anos, estados e unidades.",
         )
         todos_anos = not anos_selecionados or set(anos) == set(anos_disponiveis)
-        resumo_anos = "Todos os anos" if todos_anos else " e ".join(sorted(anos))
+        resumo_anos = "Todos os anos" if todos_anos else em_lista(sorted(anos))
         todas_unidades = not unidades or set(unidades) == set(unidades_disponiveis)
         resumo_unidades = (
             "Todas as unidades do período" if todas_unidades else ", ".join(unidades)

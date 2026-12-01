@@ -69,6 +69,12 @@ def renderizar_sobre() -> None:
     ainda sem localização. Se uma fonte estiver fora do ar, os dados anteriores são mantidos e o
     painel avisa qual fonte falhou.
 
+    **Envio de planilhas do Pescar:** na barra lateral, é possível enviar planilhas de inscritos
+    (uma por unidade e ano, com o nome "<Unidade> <Ano>.xlsx"), o arquivo NIGE ou a planilha de
+    endereços das unidades. O painel reconhece o tipo de cada arquivo, arquiva o original como veio
+    e aplica o mesmo tratamento da base. Inscritos de uma unidade e ano já existentes substituem os
+    anteriores. A versão tratada vale só para a sessão de quem enviou.
+
     **Registro de desistências e desligamentos (NIGE):** registros mensais de desistências e
     desligamentos nas turmas, com o motivo quando informado. Aparecem na seção de permanência da
     aba de distância, como contagem, porque o arquivo não informa o total de jovens matriculados.

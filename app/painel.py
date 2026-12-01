@@ -32,6 +32,7 @@ from preprocess import NAO_INFORMADO  # noqa: E402
 
 # Cores fixas por entidade (paleta validada para daltonismo).
 CORES_ANO = {"2025": "#1f6fb5", "2026": "#d95f0a"}
+CORES_ANOS_NOVOS = ["#b3367f", "#3d8b37", "#8c6d1f", "#5b6bbf"]
 CORES_MODALIDADE = {"APRENDIZ": "#6250d6", "SOCIAL": "#1baf7a"}
 COR_NEUTRA = "#475569"
 LINK_OPENSTREETMAP = "https://www.openstreetmap.org/copyright"
@@ -81,6 +82,11 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
         return frame[filtro]
 
 
+    novos = sorted(set(inscritos["ano"]) - set(CORES_ANO))
+    cores_ano = {
+        **CORES_ANO,
+        **{ano: CORES_ANOS_NOVOS[i % len(CORES_ANOS_NOVOS)] for i, ano in enumerate(novos)},
+    }
     ins = filtrar(inscritos)
     dist = filtrar(distancias)
     ua = filtrar(unidade_ano)
@@ -137,7 +143,7 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
             )
             fig = px.bar(
                 dados, x="percentual", y=coluna, color="ano", barmode="group",
-                orientation="h", text="percentual", color_discrete_map=CORES_ANO,
+                orientation="h", text="percentual", color_discrete_map=cores_ano,
                 category_orders={coluna: ordem, "ano": sorted(anos)},
                 labels={"percentual": "% dos que responderam", coluna: "", "ano": "Ano"},
                 title=f"{rotulo} por ano",
@@ -169,7 +175,7 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
         else:
             fig = px.box(
                 renda, x="ano", y="renda_familiar_per_capita", color="ano", points=False,
-                color_discrete_map=CORES_ANO, category_orders={"ano": sorted(anos)},
+                color_discrete_map=cores_ano, category_orders={"ano": sorted(anos)},
                 labels={"renda_familiar_per_capita": "Renda per capita (R$)", "ano": "Ano"},
                 title="Renda per capita por ano",
             )
@@ -243,7 +249,7 @@ def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
             fig = px.bar(
                 dados_grafico, x=metrica, y="unidade", orientation="h", text=metrica,
                 color="ano" if por_ano else None, barmode="group",
-                color_discrete_map=CORES_ANO, color_discrete_sequence=[COR_NEUTRA],
+                color_discrete_map=cores_ano, color_discrete_sequence=[COR_NEUTRA],
                 category_orders={"unidade": ordem_unidades, "ano": sorted(anos)},
                 hover_data=list(dict.fromkeys(["inscritos", base_metrica])),
                 labels={**rotulos_tabela, metrica: metrica_rotulo, "unidade": ""},

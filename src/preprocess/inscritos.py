@@ -155,9 +155,13 @@ def preprocess_registrations(input_dir: Path | str) -> pd.DataFrame:
     registration_files = sorted(Path(input_dir).glob("*.xlsx"))
     if not registration_files:
         raise FileNotFoundError(f"Nenhum arquivo XLSX encontrado em {input_dir}")
+    return preprocess_registration_files(registration_files)
 
+
+def preprocess_registration_files(paths: list[Path]) -> pd.DataFrame:
+    """Processa e unifica planilhas de inscritos informadas uma a uma."""
     frame = pd.concat(
-        [read_registration_file(path) for path in registration_files],
+        [read_registration_file(path) for path in paths],
         ignore_index=True,
         sort=False,
     )

@@ -10,12 +10,17 @@ COR_UNIDADE = "#E3312D"
 COR_PUBLICO = "#2a78d6"
 
 
+def em_lista(itens: list[str]) -> str:
+    itens = list(itens)
+    return " e ".join([", ".join(itens[:-1]), itens[-1]]) if len(itens) > 1 else "".join(itens)
+
+
 def nome_recorte(ufs: list[str]) -> str:
     if not ufs or len(ufs) >= TOTAL_ESTADOS:
         return "Brasil"
     if len(ufs) > 3:
         return f"{len(ufs)} estados"
-    return " e ".join([", ".join(ufs[:-1]), ufs[-1]]) if len(ufs) > 1 else ufs[0]
+    return em_lista(ufs)
 
 
 def legenda_origem(pescar: str, publico: str) -> None:

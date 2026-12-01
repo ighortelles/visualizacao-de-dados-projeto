@@ -8,8 +8,9 @@ from pathlib import Path
 
 import streamlit as st
 from atualizacao import renderizar_atualizacao
-from componentes import marca_final, nome_recorte
+from componentes import em_lista, marca_final, nome_recorte
 from dados import carregar_dados
+from envio import aviso_de_envio, renderizar_envio
 from filtros import renderizar_filtros
 from painel import renderizar_painel
 from sobre import renderizar_sobre
@@ -63,11 +64,12 @@ with st.container(key="cabecalho"):
     st.image(str(ASSETS_DIR / "logo_pescar_horizontal.png"), width=220)
     st.title("Projeto Pescar - Painel de Inscrições")
     st.caption(
-        f"Inscrições de {' e '.join(anos_disponiveis)} em {inscritos['unidade'].nunique()} "
+        f"Inscrições de {em_lista(anos_disponiveis)} em {inscritos['unidade'].nunique()} "
         f"unidades ({nome_recorte(estados_das_unidades(inscritos))}) · Fontes: planilhas de "
         "inscritos, Controle de Turma (NIGE) e endereços das unidades"
     )
 
+aviso_de_envio()
 aba_painel, aba_sobre = st.tabs(
     ["Painel de inscrições", "Sobre o projeto e os dados"]
 )
@@ -76,4 +78,5 @@ with aba_painel:
 with aba_sobre:
     renderizar_sobre()
     marca_final()
+renderizar_envio()
 renderizar_atualizacao()

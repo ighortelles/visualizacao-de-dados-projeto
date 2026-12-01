@@ -7,7 +7,8 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from componentes import COR_PUBLICO, COR_UNIDADE, legenda_origem, nome_recorte
+from componentes import COR_PUBLICO, COR_UNIDADE, em_lista, legenda_origem, nome_recorte
+from dados import carregar_turmas
 
 from analise.vulnerabilidade import (
     MEIO_SALARIO_MINIMO,
@@ -20,7 +21,7 @@ from analise.vulnerabilidade import (
     renda_candidatos_por_municipio,
     vagas_por_faixa,
 )
-from utils.paths import CONTROLE_TURMA_PROCESSADO_PATH, VULNERABILIDADE_MUNICIPIOS_PATH
+from utils.paths import VULNERABILIDADE_MUNICIPIOS_PATH
 
 COR_NEUTRA = "#475569"
 COR_TEXTO = "#0b0b0b"
@@ -48,9 +49,8 @@ ROTULOS = {
 
 
 @st.cache_data
-def carregar_vulnerabilidade() -> tuple[pd.DataFrame, pd.DataFrame]:
-    municipios = com_concentracao(pd.read_csv(VULNERABILIDADE_MUNICIPIOS_PATH))
-    return municipios, pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]
+def carregar_vulnerabilidade() -> pd.DataFrame:
+    return com_concentracao(pd.read_csv(VULNERABILIDADE_MUNICIPIOS_PATH))
 
 
 def numero(valor: float, casas: int = 0) -> str:
@@ -333,6 +333,16 @@ def grafico_renda_cidades(renda: pd.DataFrame) -> None:
     )
 
 
+def aviso_salario(anos: list[str]) -> str:
+    sem_valor = sorted(ano for ano in anos if int(ano) not in MEIO_SALARIO_MINIMO)
+    if not sem_valor:
+        return ""
+    return (
+        f" Para {em_lista(sem_valor)}, ainda sem valor cadastrado no painel, vale o de "
+        f"{max(MEIO_SALARIO_MINIMO)}."
+    )
+
+
 def boxplot_renda(candidatos: pd.DataFrame, renda: pd.DataFrame, anos: list[str]) -> None:
     dados = candidatos.merge(renda[["chave", "uf"]], on=["chave", "uf"])
     caixas = caixas_de_renda(dados).sort_values(INDICADOR)
@@ -378,7 +388,8 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
     if not VULNERABILIDADE_MUNICIPIOS_PATH.exists():
         st.info("Os dados de vulnerabilidade por município ainda não estão disponíveis nesta instalação.")
         return
-    municipios, turmas = carregar_vulnerabilidade()
+    municipios = carregar_vulnerabilidade()
+    turmas = carregar_turmas()
     if municipios.empty:
         st.info("A base de vulnerabilidade por município está vazia.")
         return
@@ -445,7 +456,7 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         "dos candidatos do Pescar",
         "Entre os candidatos que informaram a renda. Renda por pessoa da família de até "
         "½ salário mínimo: R$ 759 em 2025 e R$ 810,50 em 2026, o critério de renda do "
-        "CadÚnico.",
+        "CadÚnico." + aviso_salario(anos),
     )
 
     st.divider()

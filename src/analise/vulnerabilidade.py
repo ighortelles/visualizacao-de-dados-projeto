@@ -11,6 +11,11 @@ MEIO_SALARIO_MINIMO = {2025: 759.0, 2026: 810.5}
 MUNICIPIO_CORRIGIDO = {"TUPACIRETA": "TUPANCIRETA"}
 
 
+def meio_salario_minimo(ano: int) -> float:
+    """½ salário mínimo do ano; para anos sem valor cadastrado, usa o último conhecido."""
+    return MEIO_SALARIO_MINIMO.get(ano, MEIO_SALARIO_MINIMO[max(MEIO_SALARIO_MINIMO)])
+
+
 def chave_municipio(nome: object) -> str:
     """Normaliza um nome de município: maiúsculas, sem acentos nem pontuação."""
     texto = re.sub(r"[^A-Z0-9]+", " ", chave(nome)).strip()
@@ -53,7 +58,7 @@ def renda_candidatos_por_municipio(
     CadÚnico: ½ salário mínimo por pessoa, no valor do ano da inscrição.
     """
     renda = inscritos.dropna(subset=["renda_familiar_per_capita"])
-    limite = renda["ano_inscricao"].map(MEIO_SALARIO_MINIMO)
+    limite = renda["ano_inscricao"].map(meio_salario_minimo)
     renda = renda.assign(
         chave=renda["cidade"].map(chave_municipio),
         ate_meio_sm=renda["renda_familiar_per_capita"] <= limite,
