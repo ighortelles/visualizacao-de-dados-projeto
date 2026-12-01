@@ -1,7 +1,47 @@
 [project]
 name = "visualizacao-de-dados-projeto"
 version = "0.1.0"
-description = "Add your description here"
+description = "Análise e preparação dos dados do Projeto Pescar"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "ipykernel>=7.3.0",
+    "matplotlib>=3.11.2",
+    "nbformat>=4.2.0",
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.5",
+    "plotly-express>=0.4.1",
+    "seaborn>=0.13.2",
+    "streamlit>=1.67.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16.7",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+src = ["src"]
+extend-exclude = [
+    "src/notebooks",
+]
+
+[tool.ruff.lint]
+select = [
+    "E4",  # Erros básicos de formatação
+    "E7",  # Erros de statements
+    "E9",  # Erros de sintaxe
+    "F",   # Pyflakes: imports e variáveis não utilizados
+    "I",   # Ordenação de imports
+    "B",   # Possíveis bugs
+    "UP",  # Modernização da sintaxe Python
+    "SIM", # Simplificações de código
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+docstring-code-format = true
