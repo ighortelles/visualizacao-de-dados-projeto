@@ -4,7 +4,7 @@
 
 Projeto acadêmico da disciplina **Visualização de Dados (98H07-04), da PUCRS**, desenvolvido a partir da especificação do projeto final disponível em [`docs/specifications/2026-2-EspecificacaoProjetoFinal.pdf`](docs/specifications/2026-2-EspecificacaoProjetoFinal.pdf).
 
-O trabalho explora dados dos programas e dos inscritos da Fundação Projeto Pescar, prepara fontes de diferentes períodos para análise e propõe visualizações interativas que apoiem perguntas de negócio. O painel interativo está implementado em Streamlit (`app/`) e responde a três perguntas de negócio. Os notebooks documentam a exploração, o pré-processamento e as respostas, e os pipelines ficam em `src/`.
+O trabalho explora dados dos programas e dos inscritos da Fundação Projeto Pescar, prepara fontes de diferentes períodos para análise e propõe visualizações interativas que apoiem perguntas de negócio. O painel interativo está implementado em Streamlit (`app/`), publicado em [https://projeto-pescar-painel-dados.streamlit.app/](https://projeto-pescar-painel-dados.streamlit.app/), e responde a três perguntas de negócio. Os notebooks documentam a exploração, o pré-processamento e as respostas, e os pipelines ficam em `src/`.
 
 ## Contexto
 
@@ -35,7 +35,7 @@ O enunciado divide o trabalho em duas partes, alinhadas às etapas de entendimen
 | Perguntas de negócio | Três perguntas definidas e respondidas no notebook 04 e no painel. |
 | Ambiente do dashboard | Streamlit: gratuito, em Python como os pipelines e com publicação gratuita no Streamlit Community Cloud. |
 | Dashboard | Implementado em `app/`, com uma aba por pergunta, filtros na barra lateral, atualização dos dados externos e envio de planilhas do Pescar. |
-| Publicação online | Pendente; o link entra em [Acesso online](#acesso-online). |
+| Publicação online | Publicado no Streamlit Community Cloud: [https://projeto-pescar-painel-dados.streamlit.app/](https://projeto-pescar-painel-dados.streamlit.app/). |
 | Relatório e pitch da Parte II | Em preparação. |
 
 ## Perguntas de negócio
@@ -281,7 +281,9 @@ uv run python src/preprocess/vulnerabilidade_municipal.py
 
 ### Acesso online
 
-O dashboard ainda não foi publicado. O link será acrescentado aqui quando a versão online estiver disponível. Para publicar no [Streamlit Community Cloud](https://share.streamlit.io/), use o arquivo `app/streamlit_app.py` e escolha Python 3.13 em *Advanced settings*; as dependências vêm do `uv.lock`.
+O painel está publicado no Streamlit Community Cloud: **[https://projeto-pescar-painel-dados.streamlit.app/](https://projeto-pescar-painel-dados.streamlit.app/)**.
+
+A versão online é atualizada sozinha a cada push na branch publicada. Para publicar de novo em outra conta do [Streamlit Community Cloud](https://share.streamlit.io/), use o arquivo `app/streamlit_app.py` e escolha Python 3.13 em *Advanced settings*; as dependências vêm do `uv.lock`.
 
 ## Estrutura do repositório
 
