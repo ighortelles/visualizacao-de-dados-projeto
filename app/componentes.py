@@ -5,6 +5,16 @@ from pathlib import Path
 
 import streamlit as st
 
+TOTAL_ESTADOS = 27
+
+
+def nome_recorte(ufs: list[str]) -> str:
+    if not ufs or len(ufs) >= TOTAL_ESTADOS:
+        return "Brasil"
+    if len(ufs) > 3:
+        return f"{len(ufs)} estados"
+    return " e ".join([", ".join(ufs[:-1]), ufs[-1]]) if len(ufs) > 1 else ufs[0]
+
 
 def marca_final() -> None:
     logo = Path(__file__).resolve().parent / "assets" / "logo_pescar_horizontal.png"

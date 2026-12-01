@@ -91,7 +91,7 @@ def renderizar_sobre() -> None:
     - **Barra lateral de filtros:** fica fixa à esquerda e pode ser recolhida. Os filtros gerais
       (anos e unidades) delimitam todas as análises; deixar a seleção de anos vazia inclui todos os
       anos disponíveis, e deixar a de unidades vazia inclui todas as unidades do período. Abaixo
-      deles aparecem os filtros da aba aberta, como modalidade e estados.
+      deles aparecem os filtros da aba aberta, como a modalidade.
     - **Respostas válidas:** os percentuais de características consideram quem respondeu ao campo.
       A cobertura pode variar entre características, unidades e anos.
     - **Mediana:** representa o valor central das respostas válidas ordenadas e é utilizada nos
@@ -101,7 +101,8 @@ def renderizar_sobre() -> None:
     - **Candidatos por vaga:** relaciona as inscrições às vagas registradas para a unidade e o ano.
       Esse indicador descreve a concorrência, sem representar uma taxa de matrícula.
     - **Vulnerabilidade e presença:** os anos filtram a oferta de vagas; os anos e as unidades filtram
-      os candidatos. O seletor de estados dessa aba afeta apenas a análise de presença municipal.
+      os candidatos. As cidades e vagas analisadas seguem os estados das unidades presentes nas
+      planilhas de inscritos; outros estados entram quando houver planilhas de unidades deles.
     - **Modalidades:** Aprendiz corresponde à formação com contrato remunerado; Social, à formação
       sem remuneração.
 

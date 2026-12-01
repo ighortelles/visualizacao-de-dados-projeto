@@ -7,13 +7,14 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from filtros import titulo_filtros_da_aba
+from componentes import nome_recorte
 
 from analise.vulnerabilidade import (
     MEIO_SALARIO_MINIMO,
     caixas_de_renda,
     candidatos_com_renda,
     com_concentracao,
+    estados_das_unidades,
     faixas_de_vulnerabilidade,
     presenca_por_municipio,
     renda_candidatos_por_municipio,
@@ -132,7 +133,7 @@ def legenda_origem() -> None:
           <span><span style="display:inline-block;width:0.6rem;height:0.6rem;
                 border-radius:50%;background:{COR_PUBLICO};margin-right:0.4rem;"></span>
                 <b>Dados públicos</b>: Bolsa Família (Portal da Transparência) e população
-                (IBGE), de todas as cidades do Brasil</span>
+                (IBGE), de todas as cidades dos estados analisados</span>
         </div>
         """
     )
@@ -162,7 +163,6 @@ def grafico_faixas(presenca: pd.DataFrame, conjunto: str) -> int | None:
         value_vars=list(series), var_name="serie", value_name="percentual",
     )
     dados["serie"] = dados["serie"].map(series)
-    total = "do Brasil" if conjunto == "Brasil" else "dos estados selecionados"
     fig = px.bar(
         dados, x="nivel", y="percentual", color="serie", barmode="group",
         text="percentual",
@@ -173,14 +173,14 @@ def grafico_faixas(presenca: pd.DataFrame, conjunto: str) -> int | None:
             "nivel": False, "percentual": ":.1f",
         },
         labels={
-            "percentual": f"% do total {total}", "nivel": "Vulnerabilidade", "serie": "",
+            "percentual": f"% do total ({conjunto})", "nivel": "Vulnerabilidade", "serie": "",
             "intervalo": ROTULO_INDICADOR, "cidades": "Cidades no grupo",
             "cidades_com_pescar": "Cidades com Pescar", "vagas": "Vagas",
         },
         height=500,
         title="Onde estão as famílias no Bolsa Família e as vagas do Pescar?",
-        subtitle="Todas as cidades foram divididas em 5 grupos do mesmo tamanho; as barras "
-        "mostram que parte do total está em cada grupo",
+        subtitle=f"Cidades do recorte ({conjunto}) em 5 grupos do mesmo tamanho; cada barra é "
+        "a parte do total no grupo",
     )
     fig.update_traces(
         texttemplate="%{text:.0f}%", textposition="outside", cliponaxis=False,
@@ -286,7 +286,7 @@ def grafico_populacao(
     fig.add_hline(
         y=taxa_geral, line_width=1, line_color=COR_REFERENCIA,
         annotation_text=f"{conjunto}: {por_100_hab(taxa_geral)}",
-        annotation_position="top right",
+        annotation_position="top left",
     )
     fig.update_xaxes(
         title="População da cidade (Censo 2022)",
@@ -409,13 +409,15 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         "inscritos reflete a vulnerabilidade financeira dessas localidades?"
     )
     legenda_origem()
-    titulo_filtros_da_aba()
-    ufs = st.sidebar.multiselect(
-        "Estados", sorted(municipios["uf"].unique()), placeholder="Todos os estados",
-        key="filtro_estados", persist_state="page",
-        help="Afeta só a presença nas cidades (indicadores de cidades e Bolsa Família e os "
-        "dois primeiros gráficos). A renda dos candidatos segue os filtros gerais de ano e "
-        "unidade, e a oferta de vagas considera os anos selecionados.",
+    ufs = estados_das_unidades(ins)
+    conjunto = nome_recorte(ufs)
+    lista = f" ({', '.join(ufs)})" if len(ufs) > 3 else ""
+    st.info(
+        f"**Recorte: {conjunto}{lista}.** As vagas e as cidades analisadas seguem os estados "
+        "das unidades presentes nas planilhas de inscritos e o filtro de estado da barra "
+        "lateral. Se forem enviadas planilhas de unidades de outros estados, eles passam a "
+        "fazer parte da análise.",
+        icon=":material/map:",
     )
     presenca = presenca_por_municipio(
         municipios, turmas[turmas["ano_letivo"].astype(str).isin(anos)]
@@ -424,9 +426,10 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         presenca = presenca[presenca["uf"].isin(ufs)]
     presenca = presenca.assign(local=presenca["municipio"] + " (" + presenca["uf"] + ")")
     com_vagas = presenca[presenca["vagas"] > 0]
-    renda = renda_candidatos_por_municipio(ins, municipios)
+    renda = renda_candidatos_por_municipio(
+        ins, municipios[municipios["uf"].isin(ufs)] if ufs else municipios
+    )
     taxa_geral = taxa_vulnerabilidade(presenca)
-    conjunto = "Estados selecionados" if ufs else "Brasil"
 
     k1, k2, k3, k4 = st.columns(4)
     indicador(k1, "Cidades com Pescar", numero(len(com_vagas)), "com vagas nos anos selecionados")

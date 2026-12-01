@@ -150,3 +150,18 @@ def caixas_de_renda(candidatos: pd.DataFrame) -> pd.DataFrame:
             "fora": len(renda) - len(dentro),
         })
     return pd.DataFrame(linhas)
+
+
+def estado_por_unidade(inscritos: pd.DataFrame) -> pd.Series:
+    """Estado de cada unidade, indexado pelo nome da unidade.
+
+    O estado é a UF mais frequente entre os candidatos da unidade, o que ignora
+    cadastros isolados com UF errada.
+    """
+    com_uf = inscritos.dropna(subset=["uf"])
+    return com_uf.groupby("unidade")["uf"].agg(lambda ufs: ufs.mode().iloc[0])
+
+
+def estados_das_unidades(inscritos: pd.DataFrame) -> list[str]:
+    """Estados das unidades presentes nos inscritos, em ordem alfabética."""
+    return sorted(estado_por_unidade(inscritos).unique())

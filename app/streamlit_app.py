@@ -7,11 +7,13 @@ Execute na raiz do repositório:
 from pathlib import Path
 
 import streamlit as st
-from componentes import marca_final
+from componentes import marca_final, nome_recorte
 from dados import carregar_dados
 from filtros import renderizar_filtros
 from painel import renderizar_painel
 from sobre import renderizar_sobre
+
+from analise.vulnerabilidade import estados_das_unidades
 
 APP_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = APP_DIR / "assets"
@@ -61,8 +63,8 @@ with st.container(key="cabecalho"):
     st.title("Projeto Pescar - Painel de Inscrições")
     st.caption(
         f"Inscrições de {' e '.join(anos_disponiveis)} em {inscritos['unidade'].nunique()} "
-        "unidades · Fontes: planilhas de inscritos, Controle de Turma (NIGE) e endereços "
-        "das unidades"
+        f"unidades ({nome_recorte(estados_das_unidades(inscritos))}) · Fontes: planilhas de "
+        "inscritos, Controle de Turma (NIGE) e endereços das unidades"
     )
 
 aba_painel, aba_sobre = st.tabs(
