@@ -122,13 +122,52 @@ As visualizações nos notebooks apoiam exploração por hover, legenda e zoom. 
 
 ## Cuidados e limitações conhecidos
 
-- A estrutura e a cobertura das planilhas de inscritos variam por unidade e período; mudanças nas perguntas podem exigir atualização do mapeamento de cabeçalhos.
-- O pré-processamento atual remove duplicatas de inscritos pela combinação de unidade, ano e código do candidato, preservando a primeira ocorrência. A escolha dessa ocorrência depende da ordem de leitura alfabética dos arquivos.
-- A primeira linha de Controle de Turma parece ser um total agregado (370 matrículas e zero vagas) e ainda está presente no conjunto processado. Totais agregados devem ser interpretados com cuidado até que essa linha seja classificada ou separada.
-- Registro DD tem muitos campos ausentes e categorias de modalidade que precisam de validação com quem conhece a planilha. Os campos de desistência e desligamento não devem ser interpretados como taxa sem validar sua semântica e obter um denominador apropriado.
-- Nomes de unidades e localidades podem variar entre fontes. Uma análise integrada precisa validar as chaves e a correspondência de unidades antes de comparar inscritos, turmas, endereços e registros.
-- O processamento atual não geocodifica endereços; os gráficos geográficos são comparações por cidade e UF, não mapas de coordenadas.
-- Os números e padrões são descritivos. Não demonstram causalidade entre características sociais e participação, conclusão, desistência ou desligamento.
+O mesmo conteúdo aparece no painel, na aba "Sobre o projeto e os dados".
+
+### Dados do Pescar
+
+- Os registros são **inscrições**, não matrículas: não há vínculo que permita acompanhar a matrícula ou a conclusão de cada candidato.
+- Duplicidades são removidas pela combinação de unidade, ano e código do candidato, mantendo a primeira ocorrência. Quem se inscreveu em mais de uma unidade ou ano aparece mais de uma vez; os totais não representam necessariamente pessoas únicas.
+- O preenchimento das planilhas varia entre unidades e anos. Diferenças no perfil podem refletir também mudanças na cobertura das respostas, e comparações com poucas respostas pedem cautela.
+- 90 candidatos (0,7% dos que informaram o estado) aparecem com estado diferente do da unidade, quase sempre por erro de preenchimento: "Porto Alegre do Norte (MT)", por exemplo, aparece 29 vezes. Os dados foram mantidos como vieram.
+
+### Recorte por estado
+
+- Os estados analisados são os das unidades presentes nas planilhas de inscritos; hoje, só o RS. O Controle de Turma registra vagas em outros 10 estados (1.361 das 2.736 vagas de 2025 e 2026), que ficam fora da análise de vulnerabilidade até que sejam enviadas planilhas de inscritos dessas unidades.
+
+### Distância
+
+- As distâncias são **em linha reta entre o centro do bairro do candidato e a unidade**. Não representam percurso por ruas, tempo de viagem ou condições de transporte.
+- A localização vem do OpenStreetMap, e a análise usa só candidatos com bairro localizado. Yara, Hub e Instituto Horizonte usam o centro da cidade como referência, e o endereço da Sulgás, em Canoas, diverge do município da turma, Porto Alegre.
+
+### Permanência (Registro DD)
+
+- A seção mostra **contagens, não taxas**: o arquivo não informa quantos jovens estavam matriculados em cada turma.
+- O arquivo cobre de junho de 2025 a setembro de 2026. O motivo da saída foi informado em 0% dos registros de 2025 e em 98% dos de 2026, e 40% dos registros não informam a modalidade.
+- 22 dos 203 registros são de unidades cujo estado não foi identificado no Controle de Turma e ficam fora do recorte.
+
+### Vulnerabilidade: Bolsa Família no lugar do CadÚnico
+
+- **Intenção original:** medir a vulnerabilidade de cada cidade pelas famílias do CadÚnico com até ½ salário mínimo por pessoa, a mesma régua usada para os candidatos, pela API MiSocial do Ministério do Desenvolvimento e Assistência Social.
+- **O que aconteceu:** a API está fora do ar desde 21/10/2026, em manutenção de segurança do ministério, assim como o CECAD e o VIS DATA; em 01/12/2026 seguia indisponível. Por isso o painel usa as famílias beneficiárias do Bolsa Família.
+- **Impacto no formato dos dados:** o Bolsa Família é um arquivo mensal de pagamentos, com uma linha por família e cerca de 330 MB. Ele não traz o código IBGE do município, então a junção com a população é feita por nome e UF, e 32 municípios ficam sem correspondência. O arquivo conta famílias, sem número de pessoas nem renda.
+- **Impacto na lógica do negócio:** o Bolsa Família cobre só as famílias com até R$ 218 por pessoa que recebem o benefício. Ficam de fora as famílias entre R$ 218 e ½ salário mínimo e as que têm direito, mas não recebem. Por isso o indicador subestima a vulnerabilidade, e diferenças entre cidades podem refletir também a cobertura do programa. Além disso, os candidatos são medidos por ½ salário mínimo e as cidades pelo Bolsa Família: são réguas diferentes, e a comparação indica tendência, não equivalência.
+- **Evidência:** nos 144 municípios do Pará com cópia da resposta da API de 09/2026 no Internet Archive, as contagens das duas fontes tiveram correlação de 0,99. As cidades se ordenam de forma parecida, embora os totais sejam diferentes.
+
+### Indicador municipal
+
+- O indicador é o número de famílias no Bolsa Família a cada 100 habitantes, com a estimativa de população do IBGE. A estimativa é uma projeção feita a partir do Censo 2022, menos precisa em cidades pequenas.
+- Famílias e pessoas são unidades diferentes: o indicador não representa a proporção de pessoas em situação de vulnerabilidade.
+- A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos. A comparação por cidade inclui só as cidades com 30 ou mais candidatos com renda informada.
+
+### Publicação e planilhas enviadas
+
+- Na versão online, os dados atualizados pelo botão e as planilhas enviadas ficam no servidor só até ele reiniciar; depois, volta a valer a base do repositório.
+- As planilhas enviadas valem só na sessão de quem enviou.
+
+### Interpretação
+
+- Os resultados são descritivos. Uma associação entre distância, concorrência e modalidade não demonstra que os candidatos escolhem uma unidade pela remuneração ou aceitam deslocamentos maiores por esse motivo.
 
 ## Proposta inicial de visualizações para o dashboard
 
