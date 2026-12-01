@@ -58,7 +58,7 @@ def renderizar_sobre() -> None:
     candidatos, usados para estimar distâncias. A geocodificação utiliza OpenStreetMap/Nominatim.
 
     **Vulnerabilidade por município:** famílias beneficiárias do Bolsa Família, a partir do Portal da
-    Transparência, combinadas com os domicílios ocupados do Censo 2022 do IBGE. O mês de referência
+    Transparência, combinadas com a população do Censo 2022 do IBGE. O mês de referência
     do Bolsa Família é informado na aba de vulnerabilidade e presença.
 
     **Registro de desistências e desligamentos (NIGE):** fonte explorada na preparação do projeto,
@@ -127,9 +127,10 @@ def renderizar_sobre() -> None:
     cidade como referência; há também uma divergência conhecida entre o endereço da Sulgás em
     Canoas e o município da turma, Porto Alegre.
 
-    Na análise municipal, a concentração representa famílias beneficiárias do Bolsa Família por
-    100 domicílios do Censo 2022. As fontes têm períodos e unidades de contagem diferentes; o
-    indicador pode superar 100 e não representa a proporção de pessoas em situação de vulnerabilidade.
+    Na análise municipal, a concentração representa famílias beneficiárias do Bolsa Família a cada
+    100 habitantes do Censo 2022. As fontes têm períodos diferentes e contam unidades diferentes
+    (famílias e pessoas); o indicador não representa a proporção de pessoas em situação de
+    vulnerabilidade.
     A renda dos candidatos é autodeclarada; os dados municipais são registros administrativos.
     A comparação de renda municipal inclui localidades com pelo menos 30 candidatos com renda
     informada e não estabelece equivalência entre essas duas medidas.

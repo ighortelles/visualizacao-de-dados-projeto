@@ -1,4 +1,4 @@
-"""Famílias no Bolsa Família e domicílios do Censo 2022 por município.
+"""Famílias no Bolsa Família e população do Censo 2022 por município.
 
 Execute a partir da raiz do repositório:
     uv run python src/preprocess/vulnerabilidade_municipal.py
@@ -15,7 +15,7 @@ import pandas as pd
 
 USER_AGENT = "puc-visualizacao-dados-projeto-pescar/0.1"
 MES_REFERENCIA = "202609"
-DOMICILIOS_URL = "https://apisidra.ibge.gov.br/values/t/4712/n6/all/v/381/p/2022"
+POPULACAO_URL = "https://apisidra.ibge.gov.br/values/t/4714/n6/all/v/93/p/2022"
 BOLSA_FAMILIA_URL = (
     "https://portaldatransparencia.gov.br/download-de-dados/novo-bolsa-familia/{mes}"
 )
@@ -32,14 +32,14 @@ def _key(name: object) -> str:
     return re.sub(r"[^A-Z0-9]+", " ", text).strip()
 
 
-def load_households() -> pd.DataFrame:
-    """Domicílios ocupados do Censo 2022 por município, com código, nome e UF."""
-    with _open(DOMICILIOS_URL) as response:
+def load_population() -> pd.DataFrame:
+    """População residente do Censo 2022 por município, com código, nome e UF."""
+    with _open(POPULACAO_URL) as response:
         rows = json.load(response)[1:]
     names = pd.Series([row["D1N"] for row in rows])
     frame = names.str.extract(r"^(?P<municipio>.*) - (?P<uf>\w{2})$")
     frame.insert(0, "codigo_ibge", [int(row["D1C"]) for row in rows])
-    frame["domicilios_2022"] = [int(row["V"]) for row in rows]
+    frame["populacao_2022"] = [int(row["V"]) for row in rows]
     return frame
 
 
@@ -74,14 +74,14 @@ def count_bolsa_familia_families(zip_path: Path) -> pd.DataFrame:
 def build_low_income_municipalities(
     raw_dir: Path | str, mes: str = MES_REFERENCIA
 ) -> pd.DataFrame:
-    """Uma linha por município com domicílios e famílias no Bolsa Família.
+    """Uma linha por município com população e famílias no Bolsa Família.
 
     As duas fontes são unidas por nome e UF; municípios com grafia diferente
     entre elas ficam sem ``familias_pbf``.
     """
     families = count_bolsa_familia_families(download_bolsa_familia(mes, Path(raw_dir)))
     families = families.assign(chave=families["NOME MUNICÍPIO"].map(_key), uf=families["UF"])
-    result = load_households()
+    result = load_population()
     result = result.assign(chave=result["municipio"].map(_key), mes_referencia=mes)
     result = result.merge(
         families[["chave", "uf", "familias_pbf"]], on=["chave", "uf"], how="left"

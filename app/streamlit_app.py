@@ -33,6 +33,12 @@ st.html(
     [data-testid="stHeader"] {
         background-color: var(--secondary-background-color, #f1f5f9);
     }
+    [data-testid="stMetricDelta"] {
+        background: none;
+        padding: 0;
+        color: var(--text-color, #0b0b0b);
+        opacity: 0.6;
+    }
     .st-key-cabecalho {
         background-color: var(--secondary-background-color, #f1f5f9);
         box-shadow: 0 0 0 100vmax var(--secondary-background-color, #f1f5f9);

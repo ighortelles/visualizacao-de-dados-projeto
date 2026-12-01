@@ -2,6 +2,7 @@
 
 import re
 
+import numpy as np
 import pandas as pd
 
 from .atratividade import chave
@@ -17,11 +18,11 @@ def chave_municipio(nome: object) -> str:
 
 
 def com_concentracao(municipios: pd.DataFrame) -> pd.DataFrame:
-    """Acrescenta a chave de junção e as famílias no Bolsa Família por 100 domicílios."""
+    """Acrescenta a chave de junção e as famílias no Bolsa Família por 100 habitantes."""
     return municipios.assign(
         chave=municipios["municipio"].map(chave_municipio),
-        familias_por_100_domicilios=municipios["familias_pbf"]
-        / municipios["domicilios_2022"] * 100,
+        familias_por_100_hab=municipios["familias_pbf"]
+        / municipios["populacao_2022"] * 100,
     )
 
 
@@ -68,3 +69,84 @@ def renda_candidatos_por_municipio(
     )
     grupos["pct_ate_meio_sm"] *= 100
     return municipios.merge(grupos[grupos["candidatos"] >= minimo], on=["chave", "uf"])
+
+
+def candidatos_com_renda(inscritos: pd.DataFrame, municipios: pd.DataFrame) -> pd.DataFrame:
+    """Um candidato por linha, com a renda per capita e o município onde mora.
+
+    Mantém só candidatos com renda informada e município encontrado em
+    ``municipios``, que deve vir de ``com_concentracao``.
+    """
+    renda = inscritos.dropna(subset=["renda_familiar_per_capita"])
+    renda = renda.assign(chave=renda["cidade"].map(chave_municipio))
+    colunas = ["chave", "uf", "municipio", "familias_por_100_hab"]
+    return renda[["chave", "uf", "ano_inscricao", "renda_familiar_per_capita"]].merge(
+        municipios[colunas], on=["chave", "uf"]
+    )
+
+
+def faixas_de_vulnerabilidade(
+    presenca: pd.DataFrame, faixas: int = 5
+) -> tuple[pd.Series, np.ndarray]:
+    """Faixa de cada cidade e os limites das faixas.
+
+    As cidades são divididas em ``faixas`` grupos com o mesmo número de cidades,
+    da menor para a maior concentração de famílias no Bolsa Família por
+    habitante; a faixa 0 é a menos vulnerável.
+    """
+    return pd.qcut(
+        presenca["familias_por_100_hab"], faixas, labels=False, retbins=True,
+        duplicates="drop",
+    )
+
+
+def vagas_por_faixa(presenca: pd.DataFrame, faixas: int = 5) -> pd.DataFrame:
+    """Famílias no Bolsa Família e vagas do Pescar por faixa de vulnerabilidade.
+
+    ``presenca`` deve vir de ``presenca_por_municipio``; as faixas seguem
+    ``faixas_de_vulnerabilidade``.
+    """
+    faixa, limites = faixas_de_vulnerabilidade(presenca, faixas)
+    grupos = (
+        presenca.groupby(faixa)
+        .agg(
+            cidades=("municipio", "size"),
+            cidades_com_pescar=("vagas", lambda vagas: int((vagas > 0).sum())),
+            familias=("familias_pbf", "sum"),
+            vagas=("vagas", "sum"),
+        )
+        .reset_index(names="faixa")
+    )
+    grupos["inicio"] = limites[grupos["faixa"].to_numpy()]
+    grupos["fim"] = limites[grupos["faixa"].to_numpy() + 1]
+    grupos["pct_familias"] = grupos["familias"] / grupos["familias"].sum() * 100
+    total_vagas = grupos["vagas"].sum()
+    grupos["pct_vagas"] = grupos["vagas"] / total_vagas * 100 if total_vagas else 0.0
+    return grupos
+
+
+def caixas_de_renda(candidatos: pd.DataFrame) -> pd.DataFrame:
+    """Quartis e limites dos bigodes da renda per capita por município.
+
+    Os bigodes vão até o valor mais extremo dentro de 1,5 vez a amplitude
+    interquartil; ``fora`` conta as respostas além desse limite.
+    """
+    linhas = []
+    for (municipio, uf), grupo in candidatos.groupby(["municipio", "uf"]):
+        renda = grupo["renda_familiar_per_capita"]
+        q1, mediana, q3 = renda.quantile([0.25, 0.5, 0.75])
+        amplitude = q3 - q1
+        dentro = renda[renda.between(q1 - 1.5 * amplitude, q3 + 1.5 * amplitude)]
+        linhas.append({
+            "municipio": municipio,
+            "uf": uf,
+            "familias_por_100_hab": grupo["familias_por_100_hab"].iloc[0],
+            "respostas": len(renda),
+            "q1": q1,
+            "mediana": mediana,
+            "q3": q3,
+            "minimo": dentro.min(),
+            "maximo": dentro.max(),
+            "fora": len(renda) - len(dentro),
+        })
+    return pd.DataFrame(linhas)
