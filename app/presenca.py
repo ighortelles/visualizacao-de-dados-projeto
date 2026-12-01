@@ -7,6 +7,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from filtros import titulo_filtros_da_aba
 
 from analise.vulnerabilidade import (
     MEIO_SALARIO_MINIMO,
@@ -90,16 +91,20 @@ def indicador_comparado(
         <style>
         .indicador-comparado {{ font-family: inherit; color: var(--text-color, #0b0b0b); }}
         .indicador-comparado .rotulo {{ font-size: 0.875rem; margin-bottom: 0.25rem; }}
-        .indicador-comparado .pares {{ display: flex; gap: 1.5rem; align-items: flex-end; }}
-        .indicador-comparado .par + .par {{
-            border-left: 1px solid rgba(11, 11, 11, 0.15); padding-left: 1.5rem;
+        .indicador-comparado .pares {{
+            display: flex; flex-wrap: nowrap; gap: 1rem; align-items: flex-end;
         }}
-        .indicador-comparado .sub {{ font-size: 0.8rem; opacity: 0.6; }}
+        .indicador-comparado .par + .par {{
+            border-left: 1px solid rgba(11, 11, 11, 0.15); padding-left: 1rem;
+        }}
+        .indicador-comparado .sub {{ font-size: 0.8rem; opacity: 0.6; white-space: nowrap; }}
         .indicador-comparado .chave {{
             display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%;
             margin-right: 0.35rem;
         }}
-        .indicador-comparado .valor {{ font-size: 2.25rem; line-height: 1.3; }}
+        .indicador-comparado .valor {{
+            font-size: clamp(1.5rem, 2.4vw, 2.25rem); line-height: 1.3; white-space: nowrap;
+        }}
         .indicador-comparado .unidade {{ font-size: 0.875rem; opacity: 0.6; }}
         </style>
         <div class="indicador-comparado" title="{escape(ajuda)}">
@@ -404,9 +409,10 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         "inscritos reflete a vulnerabilidade financeira dessas localidades?"
     )
     legenda_origem()
-    ufs = st.multiselect(
+    titulo_filtros_da_aba()
+    ufs = st.sidebar.multiselect(
         "Estados", sorted(municipios["uf"].unique()), placeholder="Todos os estados",
-        key="renda_estados",
+        key="filtro_estados", persist_state="page",
         help="Afeta só a presença nas cidades (indicadores de cidades e Bolsa Família e os "
         "dois primeiros gráficos). A renda dos candidatos segue os filtros gerais de ano e "
         "unidade, e a oferta de vagas considera os anos selecionados.",
@@ -448,9 +454,10 @@ def renderizar_presenca(ins: pd.DataFrame, anos: list[str]) -> None:
         k4, "Candidatos com até ½ salário mínimo",
         numero((renda["pct_ate_meio_sm"] * renda["candidatos"]).sum() / renda["candidatos"].sum())
         + "%" if len(renda) else "—",
-        "dos candidatos do Pescar com renda informada",
-        "Renda por pessoa da família de até ½ salário mínimo: R$ 759 em 2025 e "
-        "R$ 810,50 em 2026, o critério de renda do CadÚnico.",
+        "dos candidatos do Pescar",
+        "Entre os candidatos que informaram a renda. Renda por pessoa da família de até "
+        "½ salário mínimo: R$ 759 em 2025 e R$ 810,50 em 2026, o critério de renda do "
+        "CadÚnico.",
     )
 
     st.divider()

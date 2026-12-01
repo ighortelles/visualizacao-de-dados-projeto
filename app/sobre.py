@@ -88,9 +88,10 @@ def renderizar_sobre() -> None:
     st.header("Como interpretar o painel")
     st.markdown(
         """
-    - **Filtros gerais:** os anos e as unidades escolhidos delimitam as análises. Deixar a seleção
-      de anos vazia inclui todos os anos disponíveis; deixar a seleção de unidades vazia inclui
-      todas as unidades disponíveis no período.
+    - **Barra lateral de filtros:** fica fixa à esquerda e pode ser recolhida. Os filtros gerais
+      (anos e unidades) delimitam todas as análises; deixar a seleção de anos vazia inclui todos os
+      anos disponíveis, e deixar a de unidades vazia inclui todas as unidades do período. Abaixo
+      deles aparecem os filtros da aba aberta, como modalidade e estados.
     - **Respostas válidas:** os percentuais de características consideram quem respondeu ao campo.
       A cobertura pode variar entre características, unidades e anos.
     - **Mediana:** representa o valor central das respostas válidas ordenadas e é utilizada nos

@@ -14,17 +14,11 @@ from componentes import marca_final
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from dados import carregar_dados  # noqa: E402
+from filtros import titulo_filtros_da_aba  # noqa: E402
 from presenca import renderizar_presenca  # noqa: E402
 
-from analise.atratividade import atratividade_por_unidade  # noqa: E402
 from preprocess import NAO_INFORMADO  # noqa: E402
-from utils.paths import (  # noqa: E402
-    CONTROLE_TURMA_PROCESSADO_PATH,
-    INSCRITOS_UNIFICADOS_PATH,
-    PROCESSED_DATA_DIR,
-)
-
-DISTANCIAS_PATH = PROCESSED_DATA_DIR / "distancias_inscritos.csv"
 
 # Cores fixas por entidade (paleta validada para daltonismo).
 CORES_ANO = {"2025": "#1f6fb5", "2026": "#d95f0a"}
@@ -53,16 +47,6 @@ METRICAS_UNIDADE = {
 }
 
 
-@st.cache_data
-def carregar_dados() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    inscritos = pd.read_csv(INSCRITOS_UNIFICADOS_PATH, low_memory=False)
-    inscritos["ano"] = inscritos["ano_inscricao"].astype(str)
-    distancias = pd.read_csv(DISTANCIAS_PATH, low_memory=False)
-    distancias["ano"] = distancias["ano_inscricao"].astype(str)
-    turmas = pd.read_csv(CONTROLE_TURMA_PROCESSADO_PATH).iloc[1:]  # 1ª linha é total
-    return inscritos, distancias, atratividade_por_unidade(distancias, turmas)
-
-
 def preenchido(serie: pd.Series) -> pd.Series:
     return serie.notna() & ~serie.isin(AUSENTES)
 
@@ -72,62 +56,8 @@ def mediana_formatada(serie: pd.Series, formato: str) -> str:
     return "—" if pd.isna(valor) else formato.format(valor).replace(",", ".")
 
 
-def renderizar_painel() -> None:
+def renderizar_painel(anos: list[str], unidades: list[str]) -> None:
     inscritos, distancias, unidade_ano = carregar_dados()
-
-    # ---------------------------------------------------------------- Filtros
-    anos_disponiveis = sorted(inscritos["ano"].dropna().unique().tolist())
-
-
-    def limpar_filtros() -> None:
-        st.session_state["filtro_anos"] = []
-        st.session_state["filtro_unidades"] = []
-
-
-    if "filtro_anos" not in st.session_state:
-        st.session_state["filtro_anos"] = []
-
-    with st.container(border=True):
-        st.markdown("**Filtros gerais**")
-        col_ano, col_unidade, col_limpar = st.columns(
-            [1, 3, 1], vertical_alignment="bottom"
-        )
-        anos_selecionados = col_ano.multiselect(
-            "Ano", anos_disponiveis, key="filtro_anos",
-            placeholder="Todos os anos",
-            help="Sem seleção, inclui todos os anos disponíveis.",
-        )
-        anos = anos_selecionados or anos_disponiveis
-        unidades_disponiveis = sorted(
-            inscritos.loc[inscritos["ano"].isin(anos), "unidade"].dropna().unique().tolist()
-        )
-        if "filtro_unidades" not in st.session_state:
-            st.session_state["filtro_unidades"] = []
-        # Remove seleções que deixaram de existir no período antes de criar o widget.
-        selecionadas = st.session_state.get("filtro_unidades", [])
-        unidades_validas = [u for u in selecionadas if u in unidades_disponiveis]
-        if selecionadas != unidades_validas:
-            st.session_state["filtro_unidades"] = unidades_validas
-        unidades = col_unidade.multiselect(
-            "Unidades", unidades_disponiveis, key="filtro_unidades",
-            placeholder="Todas as unidades do período",
-            help="Sem seleção, inclui todas as unidades dos anos escolhidos. "
-            "Ao mudar os anos, seleções indisponíveis são removidas.",
-        )
-        col_limpar.button(
-            "Limpar filtros", on_click=limpar_filtros, width="stretch",
-            help="Restaura todos os anos e todas as unidades nos filtros gerais.",
-        )
-        todos_anos = not anos_selecionados or set(anos) == set(anos_disponiveis)
-        resumo_anos = "Todos os anos" if todos_anos else " e ".join(sorted(anos))
-        todas_unidades = not unidades or set(unidades) == set(unidades_disponiveis)
-        resumo_unidades = (
-            "Todas as unidades do período" if todas_unidades else ", ".join(unidades)
-        )
-        st.caption(f"Seleção atual: {resumo_anos} · {resumo_unidades}")
-        if selecionadas != unidades_validas:
-            st.caption("Unidades indisponíveis nos anos escolhidos foram removidas da seleção.")
-
 
     def filtrar(frame: pd.DataFrame) -> pd.DataFrame:
         filtro = frame["ano"].isin(anos)
@@ -145,14 +75,15 @@ def renderizar_painel() -> None:
         return
 
     aba_perfil, aba_distancia, aba_renda = st.tabs(
-        ["Perfil dos inscritos", "Distância e atratividade", "Vulnerabilidade e presença"]
+        ["Perfil dos inscritos", "Distância e atratividade", "Vulnerabilidade e presença"],
+        key="aba", bind="query-params",
     )
 
     # ---------------------------------------------------------------- Pergunta 1
-    with aba_perfil:
+    def mostrar_perfil() -> None:
         st.subheader("Visão geral dos inscritos")
         st.caption(
-            "Os indicadores consideram os anos e as unidades selecionados nos filtros gerais."
+            "Os indicadores consideram os anos e as unidades selecionados na barra lateral."
         )
         k1, k2, k3, k4, k5 = st.columns(5)
         k1.metric("Inscritos", f"{len(ins):,}".replace(",", "."))
@@ -343,9 +274,10 @@ def renderizar_painel() -> None:
         st.subheader(
             "Os candidatos vão mais longe por unidades mais concorridas ou com benefício?"
         )
-        modalidades = st.segmented_control(
+        titulo_filtros_da_aba()
+        modalidades = st.sidebar.segmented_control(
             "Modalidade", list(CORES_MODALIDADE), default=list(CORES_MODALIDADE),
-            selection_mode="multi",
+            selection_mode="multi", key="filtro_modalidade", persist_state="page",
             help="APRENDIZ: contrato remunerado. SOCIAL: sem remuneração.",
         )
         ua_mod = ua[ua["modalidade"].isin(modalidades or [])]
@@ -452,10 +384,14 @@ def renderizar_painel() -> None:
             "O endereço da Sulgás (Canoas) diverge do município da turma (Porto Alegre)."
         )
 
-    with aba_distancia:
-        mostrar_distancia()
-        marca_final()
-
-    with aba_renda:
-        renderizar_presenca(ins, anos)
-        marca_final()
+    if aba_perfil.open:
+        with aba_perfil:
+            mostrar_perfil()
+    if aba_distancia.open:
+        with aba_distancia:
+            mostrar_distancia()
+            marca_final()
+    if aba_renda.open:
+        with aba_renda:
+            renderizar_presenca(ins, anos)
+            marca_final()

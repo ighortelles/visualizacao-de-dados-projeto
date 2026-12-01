@@ -8,6 +8,8 @@ from pathlib import Path
 
 import streamlit as st
 from componentes import marca_final
+from dados import carregar_dados
+from filtros import renderizar_filtros
 from painel import renderizar_painel
 from sobre import renderizar_sobre
 
@@ -18,6 +20,7 @@ st.set_page_config(
     page_title="Projeto Pescar | Dashboard",
     page_icon=str(ASSETS_DIR / "icone_pescar.png"),
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 st.html(
@@ -50,19 +53,23 @@ st.html(
     </style>
     """
 )
+inscritos = carregar_dados()[0]
+anos, unidades = renderizar_filtros(inscritos)
+anos_disponiveis = sorted(inscritos["ano"].dropna().unique())
 with st.container(key="cabecalho"):
     st.image(str(ASSETS_DIR / "logo_pescar_horizontal.png"), width=220)
     st.title("Projeto Pescar - Painel de Inscrições")
     st.caption(
-        "Inscrições de 2025 e 2026 em 29 unidades do RS · Fontes: planilhas de inscritos, "
-        "Controle de Turma (NIGE) e endereços das unidades"
+        f"Inscrições de {' e '.join(anos_disponiveis)} em {inscritos['unidade'].nunique()} "
+        "unidades · Fontes: planilhas de inscritos, Controle de Turma (NIGE) e endereços "
+        "das unidades"
     )
 
 aba_painel, aba_sobre = st.tabs(
     ["Painel de inscrições", "Sobre o projeto e os dados"]
 )
 with aba_painel:
-    renderizar_painel()
+    renderizar_painel(anos, unidades)
 with aba_sobre:
     renderizar_sobre()
     marca_final()
